@@ -49,4 +49,18 @@ export class GalleryApi {
   remove(id: number): Promise<unknown> {
     return firstValueFrom(this.http.delete(`${this.base}/${id}`));
   }
+  
+  deleteEvent(
+    event: string | null,
+    event_date: string | null
+  ): Promise<unknown> {
+    return firstValueFrom(
+      this.http.delete(`${this.base}/events`, {
+        body: {
+          event,
+          event_date
+        }
+      })
+    );
+  }
 }

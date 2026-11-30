@@ -31,7 +31,8 @@
           @if (loading()) {
             <small class="muted">Loading members…</small>
           } @else {
-            <app-community-member-picker [users]="people()" [(selected)]="picked"></app-community-member-picker>
+            <app-community-member-picker [users]="people()" [institutes]="instituteOptions()"
+  [batches]="batchOptions()" [(selected)]="picked"></app-community-member-picker>
           }
         </div>
       </div>

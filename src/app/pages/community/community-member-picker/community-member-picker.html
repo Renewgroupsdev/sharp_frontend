@@ -1,4 +1,193 @@
+
 <div class="picker">
+
+  <!-- Search -->
+  <input
+    class="picker-search"
+    type="search"
+    placeholder="Search by name, role, ID or institute"
+    [value]="query()"
+    (input)="query.set($any($event.target).value)"
+    aria-label="Search people"
+  />
+
+  <!-- Multi-select filters -->
+  <div class="picker-filters">
+
+    <!-- Role filter -->
+    <details class="picker-filter" #filterDropdown>
+      <summary>
+        Roles
+        <span>
+          {{ selectedRoles().length
+            ? selectedRoles().length + ' selected'
+            : '' }}
+        </span>
+      </summary>
+
+      <div class="picker-filter-menu">
+        @for (r of roles(); track r) {
+          <label class="picker-filter-option">
+            <input
+              type="checkbox"
+              [checked]="selectedRoles().includes(r)"
+              (change)="toggleRole(r)"
+            />
+            {{ r }}
+          </label>
+        }
+
+        <button type="button" (click)="selectedRoles.set([])">
+          Clear roles
+        </button>
+      </div>
+    </details>
+
+    <!-- Institute filter -->
+    <details class="picker-filter" #filterDropdown>
+      <summary>
+        Institutes
+        <span>
+          {{ selectedInstitutes().length
+            ? selectedInstitutes().length + ' selected'
+            : '' }}
+        </span>
+      </summary>
+
+      <div class="picker-filter-menu">
+        @for (o of instituteOptions(); track o) {
+          <label class="picker-filter-option">
+            <input
+              type="checkbox"
+              [checked]="selectedInstitutes().includes(o)"
+              (change)="toggleInstitute(o)"
+            />
+            {{ o }}
+          </label>
+        }
+
+        <button
+          type="button"
+          (click)="selectedInstitutes.set([])">
+          Clear institutes
+        </button>
+      </div>
+    </details>
+
+    <!-- Batch filter -->
+    <details class="picker-filter" #filterDropdown>
+      <summary>
+        Batches
+        <span>
+          {{ selectedBatches().length
+            ? selectedBatches().length + ' selected'
+            : '' }}
+        </span>
+      </summary>
+
+      <div class="picker-filter-menu">
+        @for (b of batchOptions(); track b) {
+          <label class="picker-filter-option">
+            <input
+              type="checkbox"
+              [checked]="selectedBatches().includes(b)"
+              (change)="toggleBatch(b)"
+            />
+            {{ b }}
+          </label>
+        }
+
+        <button
+          type="button"
+          (click)="selectedBatches.set([])">
+          Clear batches
+        </button>
+      </div>
+    </details>
+
+  </div>
+
+  <!-- Selection actions -->
+  <div class="picker-chips">
+
+    <button
+      type="button"
+      class="picker-chip"
+      (click)="addShown()">
+      + Select all shown ({{ shown().length }})
+    </button>
+
+    @if (selected().length) {
+      <button
+        type="button"
+        class="picker-chip clear"
+        (click)="clear()">
+        Clear selected ({{ selected().length }})
+      </button>
+    }
+
+    @if (
+      selectedRoles().length ||
+      selectedInstitutes().length ||
+      selectedBatches().length ||
+      query()
+    ) {
+      <button
+        type="button"
+        class="picker-chip clear"
+        (click)="clearFilters()">
+        Clear filters
+      </button>
+    }
+
+  </div>
+
+  <!-- Selected member count -->
+  <div class="picker-count">
+    {{ selected().length }} members selected
+    <span>{{ shown().length }} matching users</span>
+  </div>
+
+  <!-- User list -->
+  <div class="picker-list">
+
+    @for (u of shown(); track u.id) {
+      <label class="picker-row">
+
+        <input
+          type="checkbox"
+          [checked]="selected().includes(u.id)"
+          (change)="toggle(u.id)"
+        />
+
+        <span class="picker-name">
+          {{ u.n }}
+        </span>
+
+        <small>
+          {{ u.r }} · {{ u.id }}
+
+          @if (u.org && isInstitute(u.org)) {
+            · {{ u.org }}
+          }
+
+          @if (u.b && u.b !== 'All batches') {
+            · {{ u.b }}
+          }
+        </small>
+
+      </label>
+    } @empty {
+      <div class="picker-empty">
+        No people match the selected filters.
+      </div>
+    }
+
+  </div>
+
+</div>
+
+<!-- <div class="picker">
   <input class="picker-search" type="search" placeholder="Search by name, role, ID or institute" [value]="query()" (input)="query.set($any($event.target).value)" aria-label="Search people" />
   <div class="picker-filters">
     <select aria-label="Filter by role" [value]="role()" (change)="role.set($any($event.target).value)"><option value="">All roles</option>@for (r of roles(); track r) { <option [value]="r">{{ r }}</option> }</select>
@@ -22,4 +211,4 @@
       <div class="picker-empty">No people match.</div>
     }
   </div>
-</div>
+</div> -->

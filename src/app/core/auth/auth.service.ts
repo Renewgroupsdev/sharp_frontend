@@ -18,6 +18,7 @@ export interface ApiUser {
   role: string;
   initials: string;
   color: string;
+  avatar: string | null;
   must_change_password?: boolean;
 }
 
@@ -58,7 +59,7 @@ export class AuthService {
     const r = this.role() ?? 'Super Admin';
     const all = this.users.items();
     const base = all.find(u => u.username === me?.username || u.id === me?.id) ?? all.find(u => u.r === r) ?? all[0];
-    return me ? { ...base, n: me.name, i: me.initials, col: me.color } : base;
+    return me ? { ...base, n: me.name, i: me.initials, col: me.color, pic: me.avatar ?? base?.pic } : base;
   });
 
   private readSession(): ApiUser | null {
@@ -108,10 +109,10 @@ export class AuthService {
   }
 
   /** Takes a saved profile into the session (name and initials show in the top bar) and refreshes the user list (for the picture). */
-  applyProfile(user: { name: string; initials: string }): void {
+  applyProfile(user: { name: string; initials: string, avatar: string | null }): void {
     const cur = this.session();
     if (!cur) return;
-    const next: ApiUser = { ...cur, name: user.name, initials: user.initials };
+    const next: ApiUser = { ...cur, name: user.name, initials: user.initials, avatar: user.avatar };
     this.session.set(next);
     try { localStorage.setItem(USER_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
     void this.users.refresh();
@@ -132,7 +133,7 @@ export class AuthService {
       this.profileChecked = true;
       const cur = this.session();
       if (cur) {
-        const next: ApiUser = { ...cur, name: user.name, username: user.username ?? cur.username, role: user.role, initials: user.initials, color: user.color, must_change_password: user.must_change_password };
+        const next: ApiUser = { ...cur, name: user.name, username: user.username ?? cur.username, role: user.role, initials: user.initials, color: user.color, avatar: user.avatar ?? cur.avatar, must_change_password: user.must_change_password };
         this.session.set(next);
         try { localStorage.setItem(USER_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
       }

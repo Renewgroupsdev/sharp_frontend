@@ -6,6 +6,8 @@ import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { CommunityService } from '../../../shared/common-services/community.service';
 import { ToastService } from '../../../shared/common-services/toast.service';
 import { UsersService } from '../../../shared/common-services/users.service';
+import { InstitutesService } from '../../../shared/common-services/institutes.service';
+import { BatchesService } from '../../../shared/common-services/batches.service';
 import { COMMUNITY_OVERSIGHT_ROLES, CommunityGroup, GroupKind } from '../../../shared/models/community.model';
 import { CommunityMemberPicker } from '../community-member-picker/community-member-picker';
 
@@ -28,6 +30,8 @@ export class CommunityGroupForm implements OnInit {
   private readonly data = inject<GroupFormData>(MAT_DIALOG_DATA);
   private readonly store = inject(CommunityService);
   private readonly users = inject(UsersService);
+  private readonly institutes = inject(InstitutesService);
+  private readonly batches = inject(BatchesService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
@@ -37,20 +41,64 @@ export class CommunityGroupForm implements OnInit {
   protected readonly createdBy = `${this.auth.actor().n} · ${this.auth.role() ?? ''}`;
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
-  protected readonly loading = signal(this.isEdit);
+  // protected readonly loading = signal(this.isEdit);
+  protected readonly loading = signal(true);
   protected readonly serverError = signal<string | null>(null);
 
   protected name = this.existing?.name ?? '';
   /** Staff join every group on their own, so they are not offered. */
   protected readonly people = computed(() => this.users.items().filter(u => u.st !== 'Suspended' && !COMMUNITY_OVERSIGHT_ROLES.includes(u.r)));
+  /** Only registered institute names; excludes organization names from user records. */
+  protected readonly instituteOptions = computed(() =>
+    this.institutes.names()
+  );
+
+  /** Batch names loaded from the batch service. */
+  protected readonly batchOptions = computed(() =>
+    this.batches.names()
+  );
   protected readonly picked = signal<string[]>([]);
 
+  // async ngOnInit(): Promise<void> {
+  //   if (!this.existing) return;
+  //   try {
+  //     const { members } = await this.store.open(this.existing.id);
+  //     const offered = new Set(this.people().map(u => u.id));
+  //     this.picked.set(members.filter(m => m.removable && offered.has(m.user_id)).map(m => m.user_id));
+  //   } catch (e) {
+  //     this.serverError.set(apiErrorMessage(e));
+  //   } finally {
+  //     this.loading.set(false);
+  //   }
+  // }
   async ngOnInit(): Promise<void> {
-    if (!this.existing) return;
     try {
-      const { members } = await this.store.open(this.existing.id);
-      const offered = new Set(this.people().map(u => u.id));
-      this.picked.set(members.filter(m => m.removable && offered.has(m.user_id)).map(m => m.user_id));
+      // Load users, registered institutes and batches.
+      const [userError] = await Promise.all([
+        this.users.refresh(),
+        this.institutes.loadInstitutes(),
+        this.batches.loadBatches()
+      ]);
+
+      if (userError) {
+        throw new Error(userError);
+      }
+
+      // Load existing group members when editing.
+      if (this.existing) {
+        const { members } = await this.store.open(this.existing.id);
+
+        const offered = new Set(
+          this.people().map(u => u.id)
+        );
+
+        this.picked.set(
+          members
+            .filter(m => m.removable && offered.has(m.user_id))
+            .map(m => m.user_id)
+        );
+      }
+
     } catch (e) {
       this.serverError.set(apiErrorMessage(e));
     } finally {

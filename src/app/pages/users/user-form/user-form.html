@@ -49,10 +49,24 @@
           <div class="form-field">
             <label for="u-batch">Batch</label>
             <div class="input-wrap"><i class="bi bi-collection"></i>
-              <select id="u-batch" name="b" [(ngModel)]="model.b">
+              <select
+                id="u-batch"
+                name="batchId"
+                [ngModel]="model.batchId"
+                (ngModelChange)="onBatchChange($event)">
+
+                <option [ngValue]="null">All batches</option>
+
+                @for (b of batchNames(); track b.batch_id) {
+                  <option [ngValue]="b.batch_id">
+                    {{ b.batch_name }}
+                  </option>
+                }
+              </select>
+              <!-- <select id="u-batch" name="b" [(ngModel)]="model.b">
                 <option value="All batches">All batches</option>
                 @for (b of batchNames(); track b) { <option [value]="b">{{ b }}</option> }
-              </select>
+              </select> -->
               <i class="bi bi-chevron-down select-arrow"></i>
             </div>
           </div>

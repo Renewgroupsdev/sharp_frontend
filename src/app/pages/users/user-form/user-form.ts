@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, effect } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { SharpUser } from '../../../core/data/models';
@@ -47,21 +47,29 @@ export class UserForm {
   
     return cur && !names.includes(cur) && INSTITUTE_ROLES.includes(this.existing!.r) ?  [...names, cur] : names;
   });
-  readonly batchNames = computed(() => this.batches.names());
+  // readonly batchNames = computed(() => this.batches.names());
+  readonly batchNames = computed(() =>
+    this.batches.items().map(b => ({
+      batch_id: Number(b.id),
+      batch_name: b.n
+    }))
+  );
 
   model: UserInput = this.existing
     ? {
         r: this.existing.r,
         org: this.existing.org || this.institutes.names()[0] || '',
         org2: INSTITUTE_ROLES.includes(this.existing.r) ? '' : this.existing.org || '',
-        b: this.existing.b || this.batches.names()[0] || '',
+        // b: this.existing.b || this.batches.names()[0] || '',
+        b: this.existing.b || '',
+        batchId: this.existing.batchId ?? null,
         n: this.existing.n, username: this.existing.username ?? '', pw: '',
         ph: String(this.existing.ph || '').replace(/^\+91\s?/, ''), email: this.existing.email ?? '',
         spec: this.existing.spec ?? '', sd: this.existing.sd ?? '', bio: this.existing.bio ?? '',
         st: this.existing.st || 'Active', pic: this.existing.pic ?? null,
       }
     : {
-        r: 'Student', org: this.institutes.names()[0] ?? '', org2: '', b: this.batches.names()[0] ?? '', n: '', username: '', pw: '',
+        r: 'Student', org: this.institutes.names()[0] ?? '', org2: '', b: '', batchId: null, n: '', username: '', pw: '',
         ph: '', email: '', spec: '', sd: '', bio: '', st: 'Active', pic: null,
       };
 
@@ -72,6 +80,25 @@ export class UserForm {
   readonly specialists = signal<string[]>((this.existing?.spec ?? '').split(',').map(s => s.trim()).filter(Boolean));
 
   constructor() {
+    this.batches.loadBatches()
+    .then(() => {
+      console.log('Loaded batches:', this.batchNames());
+
+      // Default batch for a new user
+      if (!this.isEdit && this.model.batchId == null) {
+        const firstBatch = this.batchNames()[0];
+
+        if (firstBatch) {
+          this.onBatchChange(firstBatch.batch_id);
+        }
+      }
+    })
+    .catch(err => {
+      console.error('Batch loading failed:', err);
+    });
+    effect(() => {
+      console.log('Batch Names:', this.batchNames());
+    });
     inject(UsersApi).specialists().then(res => this.specialistOptions.set(res.specialists)).catch(() => undefined);
   }
 
@@ -163,9 +190,21 @@ export class UserForm {
     this.picName = '';
   }
 
+  onBatchChange(batchId: number | null): void {
+    const selectedBatch = this.batches.items()
+      .find(b => Number(b.id) === Number(batchId));
+
+    this.model.batchId = batchId;
+    this.model.b = selectedBatch?.n ?? 'All batches';
+
+    console.log('Selected Batch ID:', this.model.batchId);
+    console.log('Selected Batch Name:', this.model.b);
+  }
+
   async save(form: NgForm): Promise<void> {
     this.submitted.set(true);
     this.serverError.set(null);
+    console.log('Saving user', this.model, this.extras);
     if (form.invalid) return;
     const problem = this.users.validate(this.model, this.existing?.id);
     if (problem) return void this.serverError.set(problem);

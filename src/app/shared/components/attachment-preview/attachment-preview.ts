@@ -7,6 +7,7 @@ export interface AttachmentPreviewData {
   size?: string;
   mime?: string | null;
   load: () => Promise<Blob>;
+  downloadable?: boolean;
 }
 
 /** A popup around AttachmentViewer for any one document. Opened through AttachmentPreviewService. */

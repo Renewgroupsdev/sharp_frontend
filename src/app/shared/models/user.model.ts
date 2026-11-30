@@ -19,6 +19,7 @@ export interface UserInput {
   org: string;
   org2: string;
   b: string;
+  batchId: number | null;
   n: string;
   username: string;
   pw: string;

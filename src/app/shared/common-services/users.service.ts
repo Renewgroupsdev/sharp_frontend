@@ -100,6 +100,7 @@ export class UsersService extends LocalCollection<SharpUser> {
     const body: CreateUserBody = {
       role: this.enums.roleSlug(input.r), name: input.n.trim(), username: input.username.trim().toLowerCase(),
       temp_password: input.pw.trim() || undefined,
+      batch_id: input.batchId ?? null,
       // The API wants a college for institute roles: reuse the one an existing user of that institute already has.
       college_id: INSTITUTE_ROLES.includes(input.r) ? this.items().find(u => u.org === input.org && u.collegeId)?.collegeId : undefined,
       org: (INSTITUTE_ROLES.includes(input.r) ? input.org : input.org2).trim() || undefined,
@@ -121,7 +122,7 @@ export class UsersService extends LocalCollection<SharpUser> {
     const hasProf = PROFILE_ROLES.includes(input.r);
     const body: UpdateUserBody = {
       name: input.n.trim(), username: input.username.trim().toLowerCase(),
-      college_id: old?.collegeId, batch_id: old?.batchId,
+      college_id: old?.collegeId, batch_id: input.batchId ?? null, batch: input.b.trim() || undefined,
       org: (INSTITUTE_ROLES.includes(input.r) ? input.org : input.org2).trim() || undefined,
       mobile: input.ph.trim() || undefined, email: input.email.trim() || undefined,
       specialist: hasProf ? input.spec.trim() || undefined : undefined,
@@ -131,6 +132,7 @@ export class UsersService extends LocalCollection<SharpUser> {
       avatar: input.pic?.startsWith('data:') ? input.pic : undefined,
       avatar_remove: !input.pic && !!old?.pic ? true : undefined,
     };
+    console.log('Saving edit', id, body);
     try {
       const res = await this.api.update(id, body);
       const user = { ...toSharpUser(res.user, this.enums.roleLabel) };

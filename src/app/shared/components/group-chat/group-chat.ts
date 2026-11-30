@@ -6,6 +6,7 @@ import { CommunityApi } from '../../common-services/community-api.service';
 import { RealtimeService } from '../../common-services/realtime.service';
 import { ToastService } from '../../common-services/toast.service';
 import { CommunityMember, CommunityMessage } from '../../models/community.model';
+import { AttachmentPreviewService } from '../../common-services/attachment-preview.service';
 
 const MAX_LENGTH = 1000;
 
@@ -32,6 +33,7 @@ export class GroupChat implements AfterViewChecked {
   private readonly toast = inject(ToastService);
   private readonly realtime = inject(RealtimeService);
   private readonly userId = inject(AuthService).userId;
+  private readonly attachmentPreview = inject(AttachmentPreviewService);
 
   readonly groupId = input.required<number>();
   /** Whether to show the composer. The API refuses a post the person may not make either way. */
@@ -190,18 +192,32 @@ export class GroupChat implements AfterViewChecked {
     return url ?? null;
   }
 
-  protected async openFile(m: CommunityMessage): Promise<void> {
-    try {
-      const blob = await this.api.messageFile(this.groupId(), m.id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = m.attachment?.name ?? 'file';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    } catch (e) {
-      this.toast.error('Could not open the file', apiErrorMessage(e));
-    }
+  // protected async openFile(m: CommunityMessage): Promise<void> {
+  //   try {
+  //     const blob = await this.api.messageFile(this.groupId(), m.id);
+  //     const url = URL.createObjectURL(blob);
+  //     const a = document.createElement('a');
+  //     a.href = url;
+  //     a.download = m.attachment?.name ?? 'file';
+  //     a.click();
+  //     setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  //   } catch (e) {
+  //     this.toast.error('Could not open the file', apiErrorMessage(e));
+  //   }
+  // }
+  
+  protected openFile(m: CommunityMessage): void {
+    const attachment = m.attachment;
+
+    if (!attachment) return;
+
+    this.attachmentPreview.open({
+      name: attachment.name,
+      size: this.size(attachment.size),
+      mime: attachment.mime,
+      downloadable: true,
+      load: () => this.api.messageFile(this.groupId(), m.id)
+    });
   }
 
   protected size(n: number): string { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }

@@ -117,7 +117,7 @@ export class MyProfile {
         short_description: m.shortDescription.trim() || null, biography: m.biography.trim() || null,
         ...(m.avatar ? { avatar: m.avatar } : {}), ...(m.removeAvatar ? { avatar_remove: true } : {}),
       });
-      this.auth.applyProfile({ name: res.user.name, initials: res.user.initials });
+      this.auth.applyProfile({ name: res.user.name, initials: res.user.initials, avatar: res.user.avatar ?? null });
       this.toast.success('Profile updated');
       this.ref.close(true);
     } catch (e) {

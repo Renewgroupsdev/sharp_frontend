@@ -363,6 +363,9 @@ export class Attendance extends LocalListBase implements OnInit {
   /* ---------- inline popover form for one person ---------- */
 
   protected readonly quickRemarks = ['Medical reason', 'GPS / network issue', 'On official duty', 'Forgot to report'];
+  selectBulkRemark(remark: string): void {
+    this.bulkRemark.set(remark);
+  }
   initials(name: string): string { return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join(''); }
 
   readonly pop = signal<{ id: string } | null>(null);

@@ -36,7 +36,8 @@ export interface UpdateUserBody {
   username: string;
   college_id?: number;
   org?: string;
-  batch_id?: number;
+  batch_id?: number | null;
+  batch?: string;
   mobile?: string;
   email?: string;
   specialist?: string;
@@ -55,7 +56,8 @@ export interface CreateUserBody {
   temp_password?: string;
   college_id?: number;
   org?: string;
-  batch_id?: number;
+  batch_id?: number | null;
+  batch?: string;
   mobile?: string;
   email?: string;
   avatar?: string;

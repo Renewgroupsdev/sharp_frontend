@@ -19,7 +19,10 @@
           @if (m.author?.user_id !== myId()) { <b class="gc-bub-name" [style.color]="m.author?.color || '#0E7A4E'">{{ m.author?.name || 'Former user' }}</b> }
           @if (m.attachment; as a) {
             @if (isImage(m)) {
-              @if (imageOf(m); as src) { <img class="gc-img" [src]="src" [alt]="a.name" (click)="openFile(m)" /> } @else { <span class="gc-file"><i class="bi bi-image"></i> {{ a.name }}</span> }
+              @if (imageOf(m); as src) { <img class="gc-img" [src]="src" [alt]="a.name" (click)="openFile(m)" />
+              <i class="bi bi-file-earmark-text"></i>
+              <span>{{ a.name }}</span>
+              <small>{{ size(a.size) }}</small> } @else { <span class="gc-file"><i class="bi bi-image"></i> {{ a.name }}</span> }
             } @else {
               <button type="button" class="gc-file" (click)="openFile(m)"><i class="bi bi-file-earmark-text"></i> <span>{{ a.name }}</span> <small>{{ size(a.size) }}</small></button>
             }

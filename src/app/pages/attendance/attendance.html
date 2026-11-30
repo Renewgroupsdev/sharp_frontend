@@ -13,7 +13,7 @@
 
   @switch (tab()) {
     @case ('list') {
-      <div class="att-note">Pending reports come first. <b>Mark present</b> or <b>Mark absent</b> to decide each one; you can change a marked report again. An absence report always carries the student's reason. Attendance marked by hand in the manual tab is listed here too, under <b>Marked by</b>.</div>
+      <!-- <div class="att-note">Pending reports come first. <b>Mark present</b> or <b>Mark absent</b> to decide each one; you can change a marked report again. An absence report always carries the student's reason. Attendance marked by hand in the manual tab is listed here too, under <b>Marked by</b>.</div> -->
 
       <app-count-ribbon class="d-block mb-2" [items]="stats()" [activeKeys]="activeRibbonKeys" (select)="onRibbonSelect($event)" />
 
@@ -47,13 +47,13 @@
     }
 
     @case ('manual') {
-      <div class="att-note">
+      <!-- <div class="att-note">
         @if (limited()) {
           <b>Mentor view:</b> you can mark manual attendance only for your assigned students ({{ actor()?.b }}).
         } @else {
           <b>{{ actor()?.r || 'Admin' }} view:</b> you can mark manual attendance on behalf of any student or mentor.
         }
-      </div>
+      </div> -->
       <div class="att-bar">
         <label>Acting as
           <select [ngModel]="actorId()" (ngModelChange)="pickActor($event)">
@@ -126,9 +126,22 @@
             <button type="button" role="radio" [attr.aria-checked]="bulkStatus() === 'Present'" class="present" [class.on]="bulkStatus() === 'Present'" (click)="bulkStatus.set('Present')"><i class="bi bi-person-check-fill"></i> Present</button>
             <button type="button" role="radio" [attr.aria-checked]="bulkStatus() === 'Absent'" class="absent" [class.on]="bulkStatus() === 'Absent'" (click)="bulkStatus.set('Absent')"><i class="bi bi-person-x-fill"></i> Absent</button>
           </div>
-          <label>Remark for all
-            <input type="text" name="bulkRemark" autofocus placeholder="e.g. Workshop day, whole batch present" [ngModel]="bulkRemark()" (ngModelChange)="bulkRemark.set($event)" />
-          </label>
+          <div class="bulk-remark-section">
+            <label>Remark for all
+              <textarea name="remark" rows="5" autofocus placeholder="Why is this marked manually?" [ngModel]="bulkRemark()" (ngModelChange)="bulkRemark.set($event)"></textarea>
+              <!-- <input type="text" name="bulkRemark" autofocus placeholder="e.g. Workshop day, whole batch present" [ngModel]="bulkRemark()" (ngModelChange)="bulkRemark.set($event)" /> -->
+            </label>
+            <div class="att-pop-chips">
+              @for (q of quickRemarks; track q) {
+                <button
+                  type="button"
+                  [class.active]="bulkRemark() === q"
+                  (click)="selectBulkRemark(q)">
+                  {{ q }}
+                </button>
+              }
+            </div>
+          </div>
           <div class="att-pop-actions">
             <button type="button" class="att-link" (click)="bulkOpen.set(false)">Cancel</button>
             <button type="submit" class="att-btn" [disabled]="bulkBusy()">{{ bulkBusy() ? 'Saving…' : 'Apply to ' + selected().size + ' selected' }}</button>

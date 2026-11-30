@@ -26,7 +26,135 @@
   @if (loading()) {
     <p class="gl-note">Loading the gallery…</p>
   } @else {
-    <div class="gl-grid">
+    <div class="gl-event-list">
+
+      @for (group of eventGroups(); track group.key) {
+
+        <section class="gl-event-card">
+
+          <div class="gl-event-header">
+
+            <div class="gl-event-info">
+              <h3>{{ group.event || 'Unassigned event' }}</h3>
+
+              <div class="gl-event-meta">
+                <span>
+                  <i class="bi bi-calendar3"></i>
+                  {{ day(group.event_date) || 'No date' }}
+                </span>
+
+                <span>
+                  <i class="bi bi-images"></i>
+                  {{ group.items.length }} files
+                </span>
+
+                <span>{{ group.photoCount }} photos</span>
+                <span>{{ group.videoCount }} videos</span>
+              </div>
+            </div>
+
+            <div class="gl-event-actions">
+
+              <button
+                *appCan="'a_gallery.create'"
+                type="button"
+                class="gl-add-event-btn"
+                (click)="openAddToEvent(group)">
+                <i class="bi bi-plus-lg"></i>
+                Add photos
+              </button>
+
+              <button
+                *appCan="'a_gallery.delete'"
+                type="button"
+                class="gl-delete-event-btn"
+                (click)="removeEvent(group)">
+                <i class="bi bi-trash3"></i>
+                Delete event
+              </button>
+
+            </div>
+
+          </div>
+
+          <div class="gl-event-grid">
+
+            @for (i of group.items; track i.id) {
+
+              <article class="gl-media-card">
+
+                <button
+                  type="button"
+                  class="gl-media-thumb"
+                  (click)="viewing.set(i)">
+
+                  @if (i.type === 'image') {
+                    <img
+                      [src]="i.url"
+                      [alt]="i.title"
+                      loading="lazy" />
+                  } @else {
+                    <video
+                      [src]="i.url + '#t=0.5'"
+                      preload="metadata"
+                      muted>
+                    </video>
+
+                    <span class="gl-video-icon">
+                      <i class="bi bi-play-circle-fill"></i>
+                    </span>
+                  }
+
+                </button>
+
+                <div class="gl-media-info">
+                  <div>
+                    <strong>{{ i.title }}</strong>
+                    <small>{{ i.file_name }}</small>
+                  </div>
+
+                  <div class="gl-media-actions">
+
+                    <button
+                      *appCan="'a_gallery.edit'"
+                      type="button"
+                      title="Edit"
+                      (click)="openEdit(i)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+
+                    <button
+                      *appCan="'a_gallery.delete'"
+                      type="button"
+                      title="Delete"
+                      class="delete"
+                      (click)="remove(i)">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+
+                  </div>
+                </div>
+
+              </article>
+
+            }
+
+          </div>
+
+        </section>
+
+      } @empty {
+
+        <div class="gl-empty">
+          <i class="bi bi-images"></i>
+          <h4>No gallery images found</h4>
+          <p>Add photos or videos to create your first event gallery.</p>
+        </div>
+
+      }
+
+    </div>
+    <!-- <div class="gl-grid">
       @for (i of shown(); track i.id) {
         <article class="gl-card">
           <button type="button" class="gl-thumb" (click)="viewing.set(i)" [attr.aria-label]="'Open ' + i.title">
@@ -45,7 +173,7 @@
       } @empty {
         <div class="gl-empty"><i class="bi bi-images"></i><p>No photos or videos yet.</p></div>
       }
-    </div>
+    </div> -->
   }
 
   @if (viewing(); as v) {
@@ -63,6 +191,312 @@
   }
 
   @if (form(); as f) {
+    <div class="gl-modal-back" (click)="closeForm()">
+
+      <div class="lead-modal gl-modal"
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-label]="f.id === null ? 'Add gallery event' : 'Edit gallery event'"
+          (click)="$event.stopPropagation()">
+
+        <!-- Popup header -->
+        <div class="modal-header-custom">
+          <div class="modal-title-wrap">
+            <div class="title-icon">
+              <i class="bi bi-images"></i>
+            </div>
+
+            <div class="title-content">
+              <h2>{{ f.id === null ? 'Add event photos / videos' : 'Edit gallery item' }}</h2>
+              <p>Upload and manage SHARP event memories</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="modal-close-btn"
+            aria-label="Close"
+            (click)="closeForm()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <form (ngSubmit)="save()" novalidate>
+
+          <div class="modal-body-custom">
+
+            @if (formError(); as err) {
+              <div class="error-text" role="alert">
+                {{ err }}
+              </div>
+            }
+
+            <!-- Event details -->
+            <section class="gl-form-section">
+              <header class="gl-section-title">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                  <h4>Event details</h4>
+                  <p>Provide the event information</p>
+                </div>
+              </header>
+
+              <div class="form-grid">
+
+                <div class="form-field full-width">
+                  <label for="gl-title">Title <span>*</span></label>
+
+                  <div class="input-wrap">
+                    <i class="bi bi-type"></i>
+                    <input
+                      id="gl-title"
+                      name="title"
+                      required
+                      maxlength="150"
+                      [(ngModel)]="model.title"
+                      placeholder="Enter gallery title"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="gl-event">Event name</label>
+
+                  <div class="input-wrap">
+                    <i class="bi bi-calendar-event"></i>
+                    <input
+                      id="gl-event"
+                      name="event"
+                      maxlength="150"
+                      [(ngModel)]="model.event"
+                      placeholder="Enter event name"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="gl-date">Event date</label>
+
+                  <div class="input-wrap">
+                    <i class="bi bi-calendar3"></i>
+                    <input
+                      id="gl-date"
+                      name="event_date"
+                      type="date"
+                      [(ngModel)]="model.event_date"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-field full-width">
+                  <label for="gl-desc">Description</label>
+
+                  <div class="input-wrap textarea-wrap">
+                    <i class="bi bi-text-paragraph"></i>
+                    <textarea
+                      id="gl-desc"
+                      name="description"
+                      rows="3"
+                      maxlength="2000"
+                      [(ngModel)]="model.description"
+                      placeholder="Enter event description">
+                    </textarea>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            <!-- File upload -->
+            @if (f.id === null) {
+              <section class="gl-form-section">
+
+                <header class="gl-section-title">
+                  <i class="bi bi-cloud-arrow-up"></i>
+                  <div>
+                    <h4>Upload photos & videos</h4>
+                    <p>Select multiple event images or videos</p>
+                  </div>
+                </header>
+
+                <div class="gl-upload-area">
+
+                  <i class="bi bi-images gl-upload-icon"></i>
+
+                  <h4>Choose photos or videos</h4>
+
+                  <p>Supported formats: JPG, PNG, GIF, WebP, MP4, WebM and MOV</p>
+
+                  <label for="gl-files" class="gl-upload-btn">
+                    <i class="bi bi-folder2-open"></i>
+                    Browse files
+                    <input
+                      id="gl-files"
+                      type="file"
+                      hidden
+                      multiple
+                      accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime"
+                      (change)="onFiles($event)"
+                    />
+                  </label>
+
+                  <small>
+                    Maximum 20 files · Images 8 MB each · Videos 100 MB each
+                  </small>
+
+                </div>
+
+                <!-- Selected file preview -->
+                @if (files.length > 0) {
+
+                  <div class="gl-preview-heading">
+                    <div>
+                      <h4>Selected files</h4>
+                      <small>{{ files.length }} file(s) ready to upload</small>
+                    </div>
+
+                    <span class="gl-file-count">
+                      {{ files.length }} / 20
+                    </span>
+                  </div>
+
+                  <div class="gl-preview-grid">
+
+                    @for (file of files; track file.name + file.lastModified; let idx = $index) {
+
+                      <div class="gl-preview-card">
+
+                        <div class="gl-preview-media">
+
+                          @if (fileType(file) === 'image') {
+                            <img
+                              [src]="previewOf(file)"
+                              [alt]="file.name"
+                            />
+                          } @else {
+                            <video
+                              [src]="previewOf(file)"
+                              controls
+                              preload="metadata">
+                            </video>
+                          }
+
+                          <button
+                            type="button"
+                            class="gl-preview-remove"
+                            (click)="removeFile(idx)"
+                            [attr.aria-label]="'Remove ' + file.name"
+                            title="Remove file">
+                            <i class="bi bi-trash3"></i>
+                          </button>
+
+                          <span class="gl-preview-type">
+                            @if (fileType(file) === 'image') {
+                              <i class="bi bi-image"></i> Photo
+                            } @else {
+                              <i class="bi bi-camera-video"></i> Video
+                            }
+                          </span>
+
+                        </div>
+
+                        <div class="gl-preview-info">
+                          <b [title]="file.name">{{ file.name }}</b>
+                          <small>{{ size(file.size) }}</small>
+                        </div>
+
+                      </div>
+
+                    }
+
+                  </div>
+                }
+
+              </section>
+            }
+            @if (f.id !== null && selectedItem(); as selected) {
+              <div class="gl-edit-preview">
+
+                <label>Current media</label>
+
+                <div class="gl-edit-preview-box">
+
+                  @if (selected.type === 'image') {
+                    <img
+                      [src]="selected.url"
+                      [alt]="selected.title"
+                    />
+                  } @else {
+                    <video
+                      [src]="selected.url"
+                      controls
+                      preload="metadata">
+                    </video>
+                  }
+
+                </div>
+
+                <div class="gl-preview-details">
+                  <strong>{{ selected.file_name }}</strong>
+                  <small>
+                    {{ selected.type === 'image' ? 'Photo' : 'Video' }}
+                    · {{ size(selected.size) }}
+                  </small>
+                </div>
+
+              </div>
+            }
+
+          </div>
+
+          <!-- Footer -->
+          <div class="modal-footer-custom">
+
+            <span class="footer-note">
+              <i class="bi bi-shield-check"></i>
+              @if (f.id === null) {
+                {{ files.length }} file(s) selected
+              } @else {
+                Update event information
+              }
+            </span>
+
+            <button
+              type="button"
+              class="cancel-btn"
+              (click)="closeForm()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="save-btn"
+              [disabled]="saving()">
+
+              <i class="bi"
+                [class.bi-cloud-upload]="f.id === null"
+                [class.bi-check-lg]="f.id !== null">
+              </i>
+
+              {{
+                saving()
+                  ? 'Saving...'
+                  : f.id === null
+                    ? 'Upload files'
+                    : 'Save changes'
+              }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  }
+
+  <!-- @if (form(); as f) {
     <div class="gl-modal-back" (click)="form.set(null)">
       <form class="gl-modal" (click)="$event.stopPropagation()" (ngSubmit)="save()" novalidate>
         <h3>{{ f.id === null ? 'Add photos / videos' : 'Edit gallery item' }}</h3>
@@ -86,5 +520,5 @@
         </div>
       </form>
     </div>
-  }
+  } -->
 </section>

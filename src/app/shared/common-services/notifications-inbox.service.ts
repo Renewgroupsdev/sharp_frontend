@@ -48,7 +48,7 @@ export class NotificationsInboxService {
   private toastKey = 0;
 
   async load(): Promise<void> {
-    if (!this.auth.accessToken()) return;
+    if (!this.auth.hasSession()) return;
     const res = await firstValueFrom(this.http.get<{ ok: boolean; unread: number; notifications: InboxApi[] }>(this.base));
     this.unread.set(res.unread);
     this.items.set(res.notifications.map(toItem));

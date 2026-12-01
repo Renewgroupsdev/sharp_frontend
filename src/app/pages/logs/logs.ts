@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
-import { AUDIT_HEAD, AuditEntry, AuditLogsApi, auditRow, auditWhen } from '../../shared/common-services/audit-logs-api.service';
+import { AUDIT_HEAD, AuditEntry, AuditLogsApi, auditChangesText, auditRow, auditWhen } from '../../shared/common-services/audit-logs-api.service';
 import { toCsv } from '../../shared/utils/csv.util';
 import { fileStamp, saveBlob } from '../../shared/utils/export.util';
 
@@ -27,7 +27,7 @@ export class Logs implements OnInit {
   readonly rows = computed(() => {
     const q = this.search().trim().toLowerCase();
     const role = this.role();
-    return this.entries().filter(e => (!role || e.actor_role === role) && (!q || [e.actor_name, e.action, e.target, e.details].some(x => (x ?? '').toLowerCase().includes(q))));
+    return this.entries().filter(e => (!role || e.actor_role === role) && (!q || [e.actor_name, e.action, e.target, e.details, auditChangesText(e)].some(x => (x ?? '').toLowerCase().includes(q))));
   });
   readonly shown = computed(() => this.rows().slice(0, 300));
 

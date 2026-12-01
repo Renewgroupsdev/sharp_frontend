@@ -189,7 +189,10 @@
                 <i class="pp-dot"></i>
                 <div>
                   <b>{{ l.action }}</b>
-                  <small>{{ l.actor_name || 'System' }} · {{ ago(l.created_at) }}@if (l.details) { · {{ l.details }} }</small>
+                  <small>{{ l.actor_name || 'System' }} · {{ ago(l.created_at) }}@if (!l.changes?.length && l.details) { · {{ l.details }} }</small>
+                  @for (c of l.changes; track c.field) {
+                    <small>{{ c.label }}: <s>{{ c.from ?? '—' }}</s> → <b>{{ c.to ?? '—' }}</b></small>
+                  }
                 </div>
               </div>
             } @empty {
@@ -212,7 +215,7 @@
             @if (canChangeBatch()) {
               <div class="action-row">
                 <span><strong>Change batch</strong><small>Moves the account and keeps its history</small></span>
-                <select class="act-select" aria-label="Batch" [value]="u.b" (change)="changeBatch($any($event.target).value)">
+                <select class="act-select" aria-label="Batch" [value]="u.b" (change)="changeBatch(batchSelect.value, batchSelect)" #batchSelect>
                   @for (b of batchNames(); track b) { <option [value]="b" [selected]="b === u.b">{{ b }}</option> }
                 </select>
               </div>

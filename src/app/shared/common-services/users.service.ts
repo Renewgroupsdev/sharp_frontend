@@ -91,18 +91,26 @@ export class UsersService extends LocalCollection<SharpUser> {
   }
 
   /**
+   * Institute and batch as API ids. The institute comes from the chosen institute name (falling back to the id a user of
+   * that institute, or the user being edited, already carries); the batch from the form's batch id or the batch name.
+   */
+  private assignment(input: UserInput, old?: SharpUser): { college_id?: number; batch_id: number | null } {
+    const college_id = INSTITUTE_ROLES.includes(input.r)
+      ? this.institutes.idOf(input.org) ?? this.items().find(u => u.org === input.org && u.collegeId)?.collegeId ?? old?.collegeId
+      : old?.collegeId;
+    return { college_id, batch_id: input.batchId ?? this.batches.idOf(input.b) ?? null };
+  }
+
+  /**
    * Creates (no `id`, POST /users) or updates a user from the form values and logs it. Run `validate` first.
-   * Rejects with the API's message. Colleges / batches are not wired to the API yet: a create sends no college_id /
-   * batch_id, and an edit sends back the ids the user already has (so changing institute or batch is not saved).
+   * Rejects with the API's message. Institute and batch are sent as ids so they persist (see `assignment`).
    */
   async saveUser(input: UserInput, id?: string): Promise<{ user: SharpUser; tempPassword?: string }> {
     if (id) return { user: await this.saveEdit(input, id) };
     const body: CreateUserBody = {
       role: this.enums.roleSlug(input.r), name: input.n.trim(), username: input.username.trim().toLowerCase(),
       temp_password: input.pw.trim() || undefined,
-      batch_id: input.batchId ?? null,
-      // The API wants a college for institute roles: reuse the one an existing user of that institute already has.
-      college_id: INSTITUTE_ROLES.includes(input.r) ? this.items().find(u => u.org === input.org && u.collegeId)?.collegeId : undefined,
+      ...this.assignment(input),
       org: (INSTITUTE_ROLES.includes(input.r) ? input.org : input.org2).trim() || undefined,
       mobile: input.ph.trim() || undefined, email: input.email.trim() || undefined,
       avatar: input.pic?.startsWith('data:') ? input.pic : undefined,
@@ -122,7 +130,7 @@ export class UsersService extends LocalCollection<SharpUser> {
     const hasProf = PROFILE_ROLES.includes(input.r);
     const body: UpdateUserBody = {
       name: input.n.trim(), username: input.username.trim().toLowerCase(),
-      college_id: old?.collegeId, batch_id: input.batchId ?? null, batch: input.b.trim() || undefined,
+      ...this.assignment(input, old),
       org: (INSTITUTE_ROLES.includes(input.r) ? input.org : input.org2).trim() || undefined,
       mobile: input.ph.trim() || undefined, email: input.email.trim() || undefined,
       specialist: hasProf ? input.spec.trim() || undefined : undefined,
@@ -132,7 +140,6 @@ export class UsersService extends LocalCollection<SharpUser> {
       avatar: input.pic?.startsWith('data:') ? input.pic : undefined,
       avatar_remove: !input.pic && !!old?.pic ? true : undefined,
     };
-    console.log('Saving edit', id, body);
     try {
       const res = await this.api.update(id, body);
       const user = { ...toSharpUser(res.user, this.enums.roleLabel) };
@@ -164,11 +171,15 @@ export class UsersService extends LocalCollection<SharpUser> {
     if (u) this.log.record(MODULE, `Deleted user ${u.id} ${u.n}`);
   }
 
-  /** Moves the account to another batch; history stays with the user. */
-  changeBatch(id: string, batch: string): void {
+  /** PUT /users/{id}/batch, then mirrors the saved batch in the store. Rejects with the API's message; history stays with the user. */
+  async changeBatch(id: string, batch: string): Promise<void> {
     const u = this.get(id);
     if (!u || u.b === batch) return;
-    this.update(id, { b: batch });
+    const batchId = this.batches.idOf(batch) ?? null;
+    try {
+      const { user } = await this.api.changeBatch(id, batchId);
+      this.update(id, { b: user.batch || 'All batches', batchId: user.batch_id ?? undefined });
+    } catch (e) { throw new Error(apiErrorMessage(e)); }
     this.log.record(MODULE, `Moved user ${u.id} ${u.n} from ${u.b} to ${batch}`);
   }
 

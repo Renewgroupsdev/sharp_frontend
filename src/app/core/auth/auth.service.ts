@@ -7,10 +7,11 @@ import { UsersApi } from '../../shared/common-services/users-api.service';
 import { UsersService } from '../../shared/common-services/users.service';
 import { ROLES, Role, SharpUser } from '../data/models';
 
-const TOKEN_KEY = environment.storagePrefix + 'token';
+/** Written by older versions, which kept the bearer token here; it is removed on load (the token now lives in an HttpOnly cookie). */
+const LEGACY_TOKEN_KEY = environment.storagePrefix + 'token';
 const USER_KEY = environment.storagePrefix + 'user';
 
-/** The signed-in account as returned by POST /auth/login.php. */
+/** The signed-in account as returned by POST /auth/login. */
 export interface ApiUser {
   id: string;
   name: string;
@@ -24,7 +25,7 @@ export interface ApiUser {
 
 export type Shell = 'admin' | 'mentor' | 'student';
 
-/** The signed-in account (token from the SHARP backend API), its role, and what that role may do on each admin module. */
+/** The signed-in account (the API token is an HttpOnly cookie that scripts cannot read), its role, and what that role may do on each admin module. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly perms = inject(PermissionsService);
@@ -39,7 +40,7 @@ export class AuthService {
     const name = this.enums.roleLabel(this.session()?.role ?? '');
     return (ROLES as readonly string[]).includes(name ?? '') ? (name as Role) : null;
   });
-  readonly isAuthenticated = computed(() => this.role() !== null && !!this.token());
+  readonly isAuthenticated = computed(() => this.role() !== null);
   /** True until the account has set its own password (first sign-in, or after an administrator's reset). */
   readonly mustChangePassword = computed(() => !!this.session()?.must_change_password);
   readonly displayName = computed(() => this.session()?.name ?? '');
@@ -62,24 +63,20 @@ export class AuthService {
     return me ? { ...base, n: me.name, i: me.initials, col: me.color, pic: me.avatar ?? base?.pic } : base;
   });
 
+  /** The saved profile (name, role, colour - nothing secret). A stale one is dropped by the 401 handling once the cookie is gone. */
   private readSession(): ApiUser | null {
     try {
-      if (!localStorage.getItem(TOKEN_KEY)) return null;
+      localStorage.removeItem(LEGACY_TOKEN_KEY);
       return JSON.parse(localStorage.getItem(USER_KEY) ?? 'null') as ApiUser | null;
     } catch { return null; }
   }
 
-  private readonly token = signal<string | null>(this.readToken());
-
-  private readToken(): string | null {
-    try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
-  }
-
-  private async api(path: string, body?: unknown, bearer?: string): Promise<{ ok: boolean; error?: string; token?: string; user?: ApiUser }> {
+  private async api(path: string, body?: unknown): Promise<{ ok: boolean; error?: string; user?: ApiUser }> {
     try {
       const res = await fetch(environment.apiBaseUrl + path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}) },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         body: body ? JSON.stringify(body) : undefined,
       });
       return await res.json();
@@ -88,18 +85,14 @@ export class AuthService {
     }
   }
 
-  /** Username / password sign-in against backend/api/auth/login.php, for every role. Resolves to an error message, or null on success. */
+  /** Username / password sign-in against POST /auth/login, for every role; the API answers with the token in an HttpOnly cookie. Resolves to an error message, or null on success. */
   async signIn(username: string, password: string): Promise<string | null> {
     const u = username.trim();
     if (!u || !password) return 'Enter your username and password.';
     const res = await this.api('/auth/login', { username: u, password });
-    if (!res.ok || !res.token || !res.user) return res.error ?? 'Sign-in failed.';
-    try {
-      localStorage.setItem(TOKEN_KEY, res.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-    } catch { /* storage blocked */ }
-    this.token.set(res.token);
-    // GET /enums needs the token, and the role name comes from it - so load it before the session counts as signed in.
+    if (!res.ok || !res.user) return res.error ?? 'Sign-in failed.';
+    try { localStorage.setItem(USER_KEY, JSON.stringify(res.user)); } catch { /* storage blocked */ }
+    // GET /enums needs the signed-in cookie, and the role name comes from it - so load it before the session counts as signed in.
     await this.enums.load();
     await this.perms.load(true);
     this.session.set(res.user);
@@ -121,8 +114,9 @@ export class AuthService {
   /** A tab of a page, from the Roles & Permissions tree (e.g. `a_certs.tab.templates`). */
   hasTab(slug: string): boolean { return this.perms.hasTab(slug); }
 
-  accessToken(): string | null {
-    return this.token();
+  /** True while a profile is saved; the API cookie itself is invisible to scripts. */
+  hasSession(): boolean {
+    return this.session() !== null;
   }
 
   /** Once per page load: re-reads the account from GET /me, so a stale or revoked token signs out instead of failing later. */
@@ -146,20 +140,18 @@ export class AuthService {
     void this.router.navigateByUrl(to);
   }
 
-  /** Revokes the token and forgets the session without navigating; returns `message` for the login form. */
+  /** Ends the session on the server (which clears the cookie) and forgets it here without navigating; returns `message` for the login form. */
   private discardSession(message: string): string {
     this.clearSession();
     return message;
   }
 
   private clearSession(): void {
-    const t = this.token();
-    if (t) void this.api('/auth/logout', undefined, t);
+    if (this.session()) void this.api('/auth/logout');
     this.session.set(null);
-    this.token.set(null);
     this.enums.reset();
     this.perms.clear();
-    try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); } catch { /* storage blocked */ }
+    try { localStorage.removeItem(USER_KEY); } catch { /* storage blocked */ }
   }
 
   homeUrl(): string {

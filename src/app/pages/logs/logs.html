@@ -30,7 +30,15 @@
             <td>{{ e.actor_name || 'System' }} @if (e.actor_role) { <span class="pill">{{ e.actor_role }}</span> }</td>
             <td>{{ e.action }}</td>
             <td>{{ e.target || '—' }}</td>
-            <td>{{ e.details || '—' }}</td>
+            <td>
+              @if (e.changes?.length) {
+                <ul class="chg">
+                  @for (c of e.changes; track c.field) {
+                    <li><strong>{{ c.label }}</strong>: <s>{{ c.from ?? '—' }}</s> → <b>{{ c.to ?? '—' }}</b></li>
+                  }
+                </ul>
+              } @else { {{ e.details || '—' }} }
+            </td>
           </tr>
         } @empty {
           <tr><td colspan="5" class="empty">{{ loading() ? 'Loading…' : 'No log entries.' }}</td></tr>

@@ -223,7 +223,10 @@ export class UserView {
   resendInvite(): void { this.actions.resendInvite(this.data.userId); }
   resetPassword(): void { void this.actions.resetPassword(this.data.userId); }
   toggleStatus(): void { void this.actions.toggleStatus(this.data.userId); }
-  changeBatch(batch: string): void { this.actions.changeBatch(this.data.userId, batch); }
+  async changeBatch(batch: string, select: HTMLSelectElement): Promise<void> {
+    // On failure the dropdown goes back to the saved batch.
+    if (!(await this.actions.changeBatch(this.data.userId, batch))) select.value = this.users.get(this.data.userId)?.b ?? '';
+  }
 
   async remove(): Promise<void> {
     if (await this.actions.remove(this.data.userId)) this.close();

@@ -1,0 +1,4 @@
+{
+  "/api": { "target": "http://192.168.0.210:8000", "secure": false, "changeOrigin": true },
+  "/broadcasting": { "target": "http://192.168.0.210:8000", "secure": false, "changeOrigin": true }
+}

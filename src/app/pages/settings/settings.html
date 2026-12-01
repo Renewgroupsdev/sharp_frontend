@@ -2,7 +2,7 @@
   <div class="page-header">
     <div>
       <h2 class="page-title"><i class="bi bi-gear"></i> Settings</h2>
-      <p class="page-subtitle">Appearance, demo data and about.</p>
+      <p class="page-subtitle">Appearance, local data and about.</p>
     </div>
   </div>
 
@@ -29,9 +29,9 @@
     </div>
 
     <div class="card">
-      <h4>Demo data</h4>
-      <p class="muted">Data lives in this browser only. Reset to restore the sample users, institutes, batches, permissions and logs.</p>
-      <button type="button" class="ghost-btn" (click)="resetDemoData()"><i class="bi bi-arrow-counterclockwise"></i> Reset demo data</button>
+      <h4>Local data</h4>
+      <p class="muted">Clears data cached in this browser and your saved preferences. Records, permissions and logs on the server are not changed.</p>
+      <button type="button" class="ghost-btn" (click)="clearLocalData()"><i class="bi bi-arrow-counterclockwise"></i> Clear local data</button>
     </div>
 
     <div class="card">

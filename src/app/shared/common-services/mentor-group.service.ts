@@ -33,7 +33,7 @@ export class MentorGroupService {
 
   constructor() {
     // The user list is not loaded by itself: without this the mentor pages show leftover demo data or nobody.
-    if (this.auth.accessToken()) void this.users.refresh();
+    if (this.auth.hasSession()) void this.users.refresh();
   }
 
   /** The mentor's assigned students: the API returns only the students of the batches that take the mentor's courses. */

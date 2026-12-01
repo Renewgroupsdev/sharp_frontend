@@ -32,6 +32,12 @@ export class InstitutesService extends LocalCollection<Institute> {
     return this.items().filter(o => o.st === 'Active');
   }
 
+  /** API id of the institute with this name, or undefined when it is unknown or not yet saved on the server. */
+  idOf(name: string): number | undefined {
+    const id = Number(this.items().find(o => o.n === name)?.id);
+    return Number.isFinite(id) && id > 0 ? id : undefined;
+  }
+
   names(): string[] {
     return this.items().map(o => o.n);
   }

@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 export const CERT_TEMPLATES = ['Classic', 'Modern', 'Minimal', 'Elegant', 'Corporate', 'Royal'] as const;
 export const CERT_TYPES = ['Completion', 'Participation', 'Achievement', 'Merit'] as const;
 /** Colours offered for a template; the picker also takes any colour. */
@@ -134,4 +135,11 @@ export interface CertScan {
 }
 
 /** The link a certificate QR code opens: the public scan page of this app. */
-export const scanUrl = (token: string): string => `${window.location.origin}/certificate/${encodeURIComponent(token)}`;
+// export const scanUrl = (token: string): string => `${window.location.origin}/certificate/${encodeURIComponent(token)}`;
+export const scanUrl = (token: string): string => {
+  const baseUrl = environment.production
+    ? environment.frontendBaseUrl
+    : window.location.origin;
+
+  return `${baseUrl}/certificate/${encodeURIComponent(token)}`;
+};

@@ -25,8 +25,9 @@ export class Settings {
     this.nav.setCustomPrimaryColor((event.target as HTMLInputElement).value);
   }
 
-  async resetDemoData(): Promise<void> {
-    if (!(await this.toast.confirm('Reset demo data?', 'All records, permissions and logs return to the sample data and the page reloads.', 'Yes, reset'))) return;
+  /** Clears this browser's cached copies only; records, permissions and logs on the server are untouched. */
+  async clearLocalData(): Promise<void> {
+    if (!(await this.toast.confirm('Clear local data?', 'Locally cached data and preferences in this browser are cleared and the page reloads. Records, permissions and logs saved on the server are not changed.', 'Yes, clear'))) return;
     try {
       Object.keys(localStorage).filter(k => k.startsWith(environment.storagePrefix) && !['token', 'user'].includes(k.slice(environment.storagePrefix.length))).forEach(k => localStorage.removeItem(k));
     } catch { /* storage blocked */ }

@@ -1,4 +1,5 @@
 import { create as createQr } from 'qrcode';
+import { environment } from '../../../environments/environment';
 import { Certificate } from '../models/certificate.model';
 import { escapeHtml } from './export.util';
 import { initials } from './format.util';
@@ -22,8 +23,14 @@ export type CertificateArt = Pick<Certificate, 'name' | 'course' | 'score' | 'nu
 const longDate = (iso: string | null): string =>
   new Date(iso ? (iso.length === 10 ? iso + 'T00:00:00' : iso) : Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-/** The URL a certificate's QR code points to: the public verification page of this app. */
-export const verifyUrl = (number: string): string => `${window.location.origin}/verify/${encodeURIComponent(number)}`;
+/**
+ * The URL a certificate's QR code points to: the public verification page of this app. It keeps the deployment
+ * base path (e.g. `/sharp/frontend/`): `environment.frontendBaseUrl` when set, otherwise the page's `<base href>`.
+ */
+export const verifyUrl = (number: string): string => {
+  const base = environment.frontendBaseUrl ? environment.frontendBaseUrl.replace(/\/+$/, '') + '/' : document.baseURI;
+  return new URL(`verify/${encodeURIComponent(number)}`, base).href;
+};
 
 function qrSvg(text: string): string {
   try {
@@ -54,7 +61,7 @@ export function certificateHtml(c: CertificateArt): string {
   const logoPos = d.logo_position === 'left' || d.logo_position === 'right' ? d.logo_position : 'center';
   // The SHARP logo and every uploaded logo, each on its own side of one header row.
   const marks: { pos: string; src: string; alt: string }[] = [];
-  if (d.show_logo !== false) marks.push({ pos: logoPos, src: d.logo_image && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.logo_image) ? d.logo_image : `${window.location.origin}/assets/02_Renew Group -Logo png.png`, alt: 'SHARP' });
+  if (d.show_logo !== false) marks.push({ pos: logoPos, src: d.logo_image && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.logo_image) ? d.logo_image : new URL('assets/02_Renew%20Group%20-Logo%20png.png', document.baseURI).href, alt: 'SHARP' });
   for (const l of d.logos ?? []) {
     if (/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(l.image)) marks.push({ pos: l.position === 'left' || l.position === 'right' ? l.position : 'center', src: l.image, alt: 'Logo' });
   }

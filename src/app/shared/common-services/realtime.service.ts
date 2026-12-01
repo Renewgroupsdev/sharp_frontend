@@ -16,7 +16,7 @@ type Handlers = {
 
 /**
  * Live chat over WebSockets (Laravel Reverb, Pusher protocol). One shared connection, opened on first use with the same
- * bearer token as the API and closed when the person signs out. Private channels are authorised by the API, so a person can
+ * sign-in cookie as the API and closed when the person signs out. Private channels are authorised by the API, so a person can
  * only listen to groups they may read.
  *
  * Chat never depends on it: if the socket server is down, nothing here throws and the screens keep their slow refresh.
@@ -68,8 +68,7 @@ export class RealtimeService {
   private connect(): Echo<'reverb'> | null {
     if (this.echo) return this.echo;
     const cfg = environment.realtime;
-    const token = this.auth.accessToken();
-    if (!cfg.key || !token) return null;
+    if (!cfg.key || !this.auth.hasSession()) return null;
     try {
       (window as unknown as { Pusher: typeof Pusher }).Pusher = Pusher;
       this.echo = new Echo({
@@ -81,7 +80,19 @@ export class RealtimeService {
         forceTLS: cfg.secure,
         enabledTransports: ['ws', 'wss'],
         authEndpoint: cfg.authEndpoint,
-        auth: { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
+        // Private channels are authorised with the HttpOnly sign-in cookie, so the request must carry credentials.
+        authorizer: (channel: { name: string }) => ({
+          authorize: (socketId: string, callback: (error: Error | null, data?: unknown) => void) => {
+            fetch(cfg.authEndpoint, {
+              method: 'POST', credentials: 'include',
+              headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+              body: JSON.stringify({ socket_id: socketId, channel_name: channel.name }),
+            })
+              .then(r => (r.ok ? r.json() : Promise.reject(new Error(`Channel auth failed (${r.status})`))))
+              .then(data => callback(null, data))
+              .catch(e => callback(e as Error));
+          },
+        }),
       });
     } catch {
       this.echo = null;

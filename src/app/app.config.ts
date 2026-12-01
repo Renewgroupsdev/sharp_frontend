@@ -14,6 +14,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([apiInterceptor])),
     // A stored token means a returning visitor: load the backend lookups (roles, statuses, ...) before the first
     // route, because the signed-in role's name comes from them. First-time visitors load them in AuthService.signIn.
-    provideAppInitializer(() => (inject(AuthService).accessToken() ? inject(EnumsService).load() : undefined)),
+    provideAppInitializer(() => (inject(AuthService).hasSession() ? inject(EnumsService).load() : undefined)),
   ],
 };

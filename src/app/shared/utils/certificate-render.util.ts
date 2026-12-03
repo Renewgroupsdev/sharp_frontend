@@ -5,8 +5,8 @@ import { escapeHtml } from './export.util';
 import { initials } from './format.util';
 
 /** Styles of the certificate artwork; also embedded in a downloaded file so it looks the same offline. */
-export const CERT_CSS = ".lm-cert .lgrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.lm-cert .lgc{flex:1;display:flex;align-items:center;gap:8px;min-height:1px}.lm-cert .lgc.l{justify-content:flex-start}.lm-cert .lgc.c{justify-content:center}.lm-cert .lgc.r{justify-content:flex-end}.lm-cert .lgc img{height:34px;width:auto;max-width:120px;object-fit:contain}.lm-cert.t-Royal .lgc img{background:#fff;padding:3px 6px;border-radius:4px}" +
-  ".lm-cert{position:relative;box-sizing:border-box;width:100%;max-width:760px;aspect-ratio:1.414;margin:0 auto;padding:6% 8%;background:#fff;color:#1a2520;text-align:center;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;justify-content:space-between;gap:16px}" +
+export const CERT_CSS = ".lm-cert .lgrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.lm-cert .lgc{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:1px}.lm-cert .lgc.l{justify-content:flex-start}.lm-cert .lgc.c{justify-content:center}.lm-cert .lgc.r{justify-content:flex-end}.lm-cert .lgc img{height:72px;height:clamp(34px,9.5cqw,84px);width:auto;max-width:100%;object-fit:contain}.lm-cert.t-Royal .lgc img{background:#fff;padding:3px 6px;border-radius:4px}" +
+  ".lm-cert{container-type:inline-size;position:relative;box-sizing:border-box;width:100%;max-width:760px;aspect-ratio:1.414;margin:0 auto;padding:6% 8%;background:#fff;color:#1a2520;text-align:center;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;justify-content:space-between;gap:16px}" +
   ".lm-cert.t-Classic{border:10px double var(--ca,#0E7A4E)}.lm-cert.t-Modern{border-left:34px solid var(--ca,#0E7A4E);border-top:1px solid #d6e0d9;border-right:1px solid #d6e0d9;border-bottom:1px solid #d6e0d9;font-family:'Segoe UI',Arial,sans-serif;text-align:left}" +
   ".lm-cert.t-Minimal{border:1px solid #aab7ae;font-family:'Segoe UI',Arial,sans-serif}.lm-cert h1{margin:0;font-size:clamp(18px,3.4vw,30px);letter-spacing:.04em;color:var(--ca,#0A5B39)}.lm-cert .ct{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6c7a72}" +
   ".lm-cert .cn{font-size:clamp(20px,4vw,34px);font-weight:700;margin:6px 0}.lm-cert .cb{font-size:clamp(11px,1.6vw,14px);line-height:1.6;max-width:80%;margin:0 auto}.lm-cert.t-Modern .cb{margin:0}" +
@@ -68,7 +68,12 @@ export function certificateHtml(c: CertificateArt): string {
   const slot = (p: string): string => marks.filter(m => m.pos === p).map(m => `<img src="${e(m.src)}" alt="${e(m.alt)}">`).join('');
   const logo = marks.length ? `<div class="lgrow"><div class="lgc l">${slot('left')}</div><div class="lgc c">${slot('center')}</div><div class="lgc r">${slot('right')}</div></div>` : '';
   // The student's own picture when there is one, otherwise their initials.
-  const prof = d.show_profile ? (c.photo ? `<img class="pf" src="${e(c.photo)}" alt="${e(c.name)}">` : `<div class="pf">${e(initials(c.name))}</div>`) : '';
+  // If the picture cannot be loaded (wrong link, file gone) the initials take its place instead of a broken image.
+  const prof = d.show_profile
+    ? (c.photo
+      ? `<img class="pf" src="${e(c.photo)}" alt="${e(c.name)}" data-i="${e(initials(c.name))}" onerror="var d=document.createElement('div');d.className='pf';d.textContent=this.dataset.i||'';this.replaceWith(d)">`
+      : `<div class="pf">${e(initials(c.name))}</div>`)
+    : '';
   const sig = d.signature_image ? `<img src="${e(d.signature_image)}" alt="">` : '';
 
   const accent = d.accent && /^#[0-9a-f]{6}$/i.test(d.accent) ? d.accent : '';

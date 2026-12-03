@@ -4,7 +4,8 @@ import { CertLogo, LOGO_POSITIONS } from '../../models/certificate.model';
 
 const MAX_LOGOS = 4;
 const MAX_BYTES = 150 * 1024;
-const DEFAULT_SHARP = '/assets/sharp-logo.svg';
+// Relative to <base href>, so it also works when the app is served from a sub-folder (live: /sharp/frontend/).
+const DEFAULT_SHARP = 'assets/sharp-logo.svg';
 
 /**
  * The logos of a certificate: the SHARP logo (shown or hidden, replaceable by an upload, with its position) and up to four
@@ -56,7 +57,7 @@ const DEFAULT_SHARP = '/assets/sharp-logo.svg';
   styles: `
     .cl { display: flex; flex-direction: column; gap: 8px; }
     .cl-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid #E4E7EC; border-radius: 10px; background: #fff; &.off { opacity: .6; } }
-    .cl-img { width: 84px; height: 46px; object-fit: contain; border: 1px solid #EAECF0; border-radius: 6px; background: #F9FAFB; flex: 0 0 auto; }
+    .cl-img { width: 128px; height: 72px; object-fit: contain; border: 1px solid #EAECF0; border-radius: 6px; background: #F9FAFB; flex: 0 0 auto; }
     .cl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
     .cl-name { font-size: 13px; color: #344054; }
     .cl-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #344054; cursor: pointer; input { accent-color: #080536; } }

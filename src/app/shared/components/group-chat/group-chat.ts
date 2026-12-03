@@ -74,6 +74,7 @@ export class GroupChat implements AfterViewChecked {
   protected readonly clock = (iso: string): string => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
   private seen = 0;
   /** The first message from someone else that was unread when the chat opened; the chat opens there. */
   protected readonly firstUnreadId = signal<number | null>(null);
@@ -155,11 +156,46 @@ export class GroupChat implements AfterViewChecked {
     this.draft.set(value);
     const m = /(?:^|\s)@([^@\n]{0,30})$/.exec(value);
     this.mentionQuery.set(m ? m[1] : null);
+    this.fit();
+  }
+
+  /** Enter sends; Shift+Enter (or Ctrl+Enter) adds a new line. */
+  protected onKey(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    if (event.shiftKey || event.ctrlKey) {
+      if (event.ctrlKey && !event.shiftKey) { // browsers do not insert a line break for Ctrl+Enter
+        event.preventDefault();
+        const box = event.target as HTMLTextAreaElement;
+        box.setRangeText('\n', box.selectionStart, box.selectionEnd, 'end');
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      return;
+    }
+    event.preventDefault();
+    void this.send();
   }
 
   protected mention(p: CommunityMember): void {
     this.draft.set(this.draft().replace(/@([^@\n]{0,30})$/, '@' + p.name + ' '));
     this.mentionQuery.set(null);
+    // Put the cursor after the inserted name once the box shows the new text.
+    setTimeout(() => {
+      const box = this.box()?.nativeElement;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+      this.fit();
+    });
+  }
+
+  /** Grows the message box with its text, like WhatsApp, up to a limit, then it scrolls. */
+  private fit(): void {
+    setTimeout(() => {
+      const box = this.box()?.nativeElement;
+      if (!box) return;
+      box.style.height = 'auto';
+      box.style.height = Math.min(box.scrollHeight, 140) + 'px';
+    });
   }
 
   /** The message split into plain text and @mentions of people in this chat, so the mentions can be highlighted. */
@@ -235,6 +271,7 @@ export class GroupChat implements AfterViewChecked {
       this.firstUnreadId.set(null); // answering means the person has read what came before
       this.unreadCount.set(0);
       this.draft.set('');
+      this.fit();
     } catch (e) {
       this.toast.error('Could not send', apiErrorMessage(e));
     } finally {

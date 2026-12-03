@@ -71,12 +71,12 @@
     }
     <form class="gc-composer" (ngSubmit)="send()">
       <label class="gc-attach" title="Attach an image or document" aria-label="Attach a file"><i class="bi bi-paperclip"></i><input type="file" hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" (change)="onPick($event)" /></label>
-      <input name="message" [maxlength]="maxLength" [placeholder]="placeholder() + ' (@ to mention)'" [ngModel]="draft()" (ngModelChange)="onType($event)" autocomplete="off" />
+      <textarea #box name="message" rows="1" [maxlength]="maxLength" [placeholder]="placeholder() + ' (@ to mention)'" [ngModel]="draft()" (ngModelChange)="onType($event)" (keydown)="onKey($event)" autocomplete="off"></textarea>
       <button type="submit" class="gc-send" [disabled]="(!draft().trim() && !picked()) || sending()">
         <i class="bi bi-send"></i> {{ announcement() ? 'Announce' : 'Send' }}
       </button>
     </form>
-    @if (bubbles()) { <p class="gc-hint">Enter to send</p> }
+    @if (bubbles()) { <p class="gc-hint">Enter to send · Shift+Enter for a new line</p> }
   } @else {
     <p class="gc-note">{{ readOnlyNote() }}</p>
   }

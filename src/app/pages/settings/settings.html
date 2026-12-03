@@ -2,42 +2,147 @@
   <div class="page-header">
     <div>
       <h2 class="page-title"><i class="bi bi-gear"></i> Settings</h2>
-      <p class="page-subtitle">Appearance, local data and about.</p>
+      <p class="page-subtitle">Manage appearance, live updates and local data.</p>
     </div>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <h4>Appearance</h4>
-      <div class="field">
-        <span class="lbl">Theme</span>
-        <div class="segment">
-          @for (t of themes; track t.value) {
-            <button type="button" [class.active]="nav.theme() === t.value" (click)="nav.setTheme(t.value)">{{ t.label }}</button>
-          }
-        </div>
-      </div>
-      <div class="field">
-        <span class="lbl">Primary colour</span>
-        <div class="swatches">
-          @for (c of colors; track c.value) {
-            <button type="button" class="swatch" [class.active]="nav.primaryColor() === c.value" [style.background]="c.hex" [attr.aria-label]="c.value" (click)="nav.setPrimaryColor(c.value)"></button>
-          }
-          <input type="color" class="picker" [value]="nav.primaryHex()" aria-label="Custom colour" (input)="customColor($event)" />
-        </div>
-      </div>
-    </div>
+  <div class="layout">
+    <nav class="side" aria-label="Settings sections">
+      <button type="button" [class.active]="tab() === 'appearance'" (click)="openTab('appearance')"><i class="bi bi-palette"></i><span>Appearance</span></button>
+      @if (auth.role() === 'Super Admin') {
+        <button type="button" [class.active]="tab() === 'live'" (click)="openTab('live')"><i class="bi bi-broadcast"></i><span>Live updates</span></button>
+      }
+      <button type="button" [class.active]="tab() === 'data'" (click)="openTab('data')"><i class="bi bi-hdd"></i><span>Data &amp; about</span></button>
+    </nav>
 
-    <div class="card">
-      <h4>Local data</h4>
-      <p class="muted">Clears data cached in this browser and your saved preferences. Records, permissions and logs on the server are not changed.</p>
-      <button type="button" class="ghost-btn" (click)="clearLocalData()"><i class="bi bi-arrow-counterclockwise"></i> Clear local data</button>
-    </div>
+    <div class="content">
+      @if (tab() === 'appearance') {
+        <div class="panel">
+          <header><h3>Appearance</h3><p>Choose how SHARP looks on this device.</p></header>
+          <div class="row">
+            <div class="info"><b>Theme</b><span>Light or dark interface.</span></div>
+            <div class="segment">
+              @for (t of themes; track t.value) {
+                <button type="button" [class.active]="nav.theme() === t.value" (click)="nav.setTheme(t.value)">{{ t.label }}</button>
+              }
+            </div>
+          </div>
+          <div class="row">
+            <div class="info"><b>Primary colour</b><span>Used for buttons, links and highlights.</span></div>
+            <div class="swatches">
+              @for (c of colors; track c.value) {
+                <button type="button" class="swatch" [class.active]="nav.primaryColor() === c.value" [style.background]="c.hex" [attr.aria-label]="c.value" (click)="nav.setPrimaryColor(c.value)"></button>
+              }
+              <input type="color" class="picker" [value]="nav.primaryHex()" aria-label="Custom colour" (input)="customColor($event)" />
+            </div>
+          </div>
+        </div>
 
-    <div class="card">
-      <h4>About</h4>
-      <p class="about"><b>SHARP</b> v0.9 prototype · TNCCI</p>
-      <p class="muted">Signed in as {{ auth.actor().n }} ({{ auth.role() }}).</p>
+        <div class="panel">
+          <header><h3>Desktop notifications</h3><p>Chat messages and notifications as a browser pop-up, even when SHARP is closed.</p></header>
+          @if (auth.role() === 'Super Admin' || auth.role() === 'Admin') {
+            <div class="row">
+              <div class="info">
+                <b>For everyone</b>
+                <span>{{ push.enabled() ? 'On. Every login is asked to allow notifications when SHARP loads.' : 'Off. Turn on to ask every login to allow desktop notifications.' }}</span>
+              </div>
+              <button type="button" class="ghost-btn" [disabled]="push.busy()" (click)="togglePushForAll()"><i class="bi" [class.bi-toggle-on]="push.enabled()" [class.bi-toggle-off]="!push.enabled()"></i> {{ push.enabled() ? 'Turn off' : 'Turn on' }}</button>
+            </div>
+          }
+          <div class="row">
+            <div class="info">
+              <b>This browser</b>
+              <span>
+                @if (!push.enabled()) { Not offered yet. An administrator has to turn on desktop notifications first. }
+                @else if (!push.supported) { Not supported here. On iPhone and iPad, add SHARP to the Home Screen first. }
+                @else if (push.permission() === 'denied') { Blocked. Allow notifications for this site in the browser address bar, then reload. }
+                @else if (push.subscribed()) { On. Clicking a notification opens that chat or page. }
+                @else { Off. Turn on to get alerts on this device. }
+              </span>
+            </div>
+            @if (push.enabled() && push.supported && push.permission() !== 'denied') {
+              <button type="button" class="ghost-btn" [disabled]="push.busy()" (click)="togglePush()"><i class="bi" [class.bi-bell-slash]="push.subscribed()" [class.bi-bell]="!push.subscribed()"></i> {{ push.subscribed() ? 'Turn off' : 'Turn on' }}</button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (tab() === 'live' && auth.role() === 'Super Admin') {
+        @if (live(); as l) {
+          <div class="panel">
+            <header>
+              <h3>Live updates</h3>
+              <p>How notifications and chat reach open screens. The choice is saved in this server's database and applies to local and live alike, so save it on each server once.</p>
+            </header>
+
+            <div class="providers" role="radiogroup" aria-label="Live update provider">
+              @if (reverbAvailable) {
+                <button type="button" role="radio" class="prov" [class.active]="l.provider === 'reverb'" [attr.aria-checked]="l.provider === 'reverb'" (click)="setProvider('reverb')">
+                  <i class="bi bi-hdd-network"></i>
+                  <span class="t"><b>Laravel Reverb</b><small>Self-hosted WebSocket server</small></span>
+                  <i class="bi tick" [class.bi-check-circle-fill]="l.provider === 'reverb'" [class.bi-circle]="l.provider !== 'reverb'"></i>
+                </button>
+                }
+              <button type="button" role="radio" class="prov" [class.active]="l.provider === 'firebase'" [attr.aria-checked]="l.provider === 'firebase'" (click)="setProvider('firebase')">
+                <i class="bi bi-fire"></i>
+                <span class="t"><b>Firebase</b><small>Realtime Database, managed by Google</small></span>
+                <i class="bi tick" [class.bi-check-circle-fill]="l.provider === 'firebase'" [class.bi-circle]="l.provider !== 'firebase'"></i>
+              </button>
+            </div>
+
+            @if (l.provider === 'reverb') {
+              <div class="form">
+                <h4>Reverb credentials</h4>
+                <div class="cols">
+                  <label class="in"><span>App key</span><input type="text" [value]="l.reverb_key ?? ''" (input)="setField('reverb_key', $event)" placeholder="Blank uses the server .env" /></label>
+                  <label class="in"><span>App secret <em class="chip" [class.on]="l.has_reverb_secret">{{ l.has_reverb_secret ? 'Saved' : 'Not set' }}</em></span><input type="password" autocomplete="new-password" [value]="reverbSecret" (input)="setReverbSecret($event)" [placeholder]="l.has_reverb_secret ? 'Type to replace' : 'Blank uses the server .env'" /></label>
+                </div>
+                <p class="hint"><i class="bi bi-info-circle"></i> Restart the Reverb server after a key or secret changes.</p>
+              </div>
+            } @else {
+              <div class="form">
+                <h4>Firebase credentials</h4>
+                <div class="cols">
+                  <label class="in"><span>API key</span><input type="text" [value]="l.firebase_api_key ?? ''" (input)="setField('firebase_api_key', $event)" /></label>
+                  <label class="in"><span>Project ID</span><input type="text" [value]="l.firebase_project_id ?? ''" (input)="setField('firebase_project_id', $event)" /></label>
+                  <label class="in full"><span>Database URL</span><input type="text" [value]="l.firebase_database_url ?? ''" (input)="setField('firebase_database_url', $event)" placeholder="https://your-project-default-rtdb.firebaseio.com" /></label>
+                  <label class="in"><span>App ID</span><input type="text" [value]="l.firebase_app_id ?? ''" (input)="setField('firebase_app_id', $event)" /></label>
+                  <label class="in"><span>Auth domain <em class="chip">Optional</em></span><input type="text" [value]="l.firebase_auth_domain ?? ''" (input)="setField('firebase_auth_domain', $event)" /></label>
+                  <label class="in full"><span>Database secret <em class="chip" [class.on]="l.has_database_secret">{{ l.has_database_secret ? 'Saved' : 'Not set' }}</em></span><input type="password" autocomplete="new-password" [value]="databaseSecret" (input)="setDatabaseSecret($event)" [placeholder]="l.has_database_secret ? 'Type to replace' : 'Firebase console > Project settings > Service accounts > Database secrets'" /></label>
+                </div>
+                <p class="hint"><i class="bi bi-shield-lock"></i> The secret is stored encrypted and is never shown again after saving.</p>
+              </div>
+            }
+
+            @if (testResult(); as t) {
+              <div class="result" [class.ok]="t.works" [class.bad]="!t.works"><i class="bi" [class.bi-check-circle-fill]="t.works" [class.bi-exclamation-triangle-fill]="!t.works"></i> {{ t.message }}</div>
+            }
+
+            <footer>
+              <button type="button" class="ghost-btn" (click)="testProvider(l.provider)"><i class="bi bi-lightning-charge"></i> Test {{ l.provider === 'firebase' ? 'Firebase' : 'Reverb' }}</button>
+              <button type="button" class="save-btn" [disabled]="saving()" (click)="saveLive()"><i class="bi bi-check2"></i> {{ saving() ? 'Saving…' : 'Save changes' }}</button>
+            </footer>
+          </div>
+        } @else {
+          <div class="panel"><p class="hint">Loading live update settings…</p></div>
+        }
+      }
+
+      @if (tab() === 'data') {
+        <div class="panel">
+          <header><h3>Local data</h3><p>Data cached in this browser.</p></header>
+          <div class="row">
+            <div class="info"><b>Clear local data</b><span>Removes cached data and saved preferences from this browser. Records, permissions and logs on the server are not changed.</span></div>
+            <button type="button" class="ghost-btn danger" (click)="clearLocalData()"><i class="bi bi-arrow-counterclockwise"></i> Clear</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <header><h3>About</h3></header>
+          <div class="row"><div class="info"><b>SHARP</b><span>v0.9 prototype · TNCCI</span></div></div>
+          <div class="row"><div class="info"><b>Signed in as</b><span>{{ auth.actor().n }} ({{ auth.role() }})</span></div></div>
+        </div>
+      }
     </div>
   </div>
 </section>

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { SharpUser } from '../../../core/data/models';
@@ -30,7 +30,7 @@ const categoryOf = (g: CommunityGroup): Exclude<ChatTab, 'all'> => (g.source ===
   templateUrl: './chat-dock.html',
   styleUrl: './chat-dock.scss',
 })
-export class ChatDock implements OnInit {
+export class ChatDock implements OnInit, OnDestroy {
   private readonly store = inject(CommunityService);
   private readonly auth = inject(AuthService);
   private readonly realtime = inject(RealtimeService);
@@ -78,7 +78,11 @@ export class ChatDock implements OnInit {
   private readonly previews = signal<Record<number, Preview>>({});
 
   protected readonly myId = this.auth.userId;
-  protected readonly totalUnread = computed(() => Object.values(this.unread()).reduce((a, b) => a + b, 0));
+  /** Only chats the person can actually see count, so a chat that is gone or hidden never leaves a phantom number. */
+  protected readonly totalUnread = computed(() => {
+    const u = this.unread();
+    return this.chats().reduce((sum, g) => sum + (u[g.id] ?? 0), 0);
+  });
 
   /** Every chat the person can open, most recent first. */
   protected readonly chats = computed<CommunityGroup[]>(() => {
@@ -142,7 +146,16 @@ export class ChatDock implements OnInit {
 
   ngOnInit(): void {
     void this.reload();
+    // Coming back to the tab: show the server's real counts.
+    document.addEventListener('visibilitychange', this.onVisible);
   }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.syncTimer);
+    document.removeEventListener('visibilitychange', this.onVisible);
+  }
+
+  private readonly onVisible = (): void => { if (!document.hidden) void this.reload(); };
 
   private async reload(): Promise<void> {
     try {
@@ -172,6 +185,17 @@ export class ChatDock implements OnInit {
     if (looking || author?.user_id === this.myId()) return;
     this.unread.update(u => ({ ...u, [g.id]: (u[g.id] ?? 0) + 1 }));
     this.notices.update(n => ({ ...n, [g.id]: { groupId: g.id, title: this.label(g), by: author?.name ?? 'Someone', body, at: Date.now() } }));
+    this.syncSoon();
+  }
+
+  /**
+   * The live +1 is only a quick guess (the person may be reading that chat on the Community page, which marks it read on the
+   * server). A moment later the server's own counts replace the guess, so the badge cannot drift away from the real number.
+   */
+  private syncTimer?: ReturnType<typeof setTimeout>;
+  private syncSoon(): void {
+    clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(() => void this.reload(), 2500);
   }
 
   protected openNotice(n: Notice): void {

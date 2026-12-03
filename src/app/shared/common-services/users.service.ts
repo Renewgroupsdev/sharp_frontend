@@ -94,6 +94,11 @@ export class UsersService extends LocalCollection<SharpUser> {
    * Institute and batch as API ids. The institute comes from the chosen institute name (falling back to the id a user of
    * that institute, or the user being edited, already carries); the batch from the form's batch id or the batch name.
    */
+  /** Institute / batch names only resolve to ids once those lists are loaded from the API. */
+  private ensureLookups(): Promise<unknown> {
+    return Promise.allSettled([this.institutes.loadInstitutes(), this.batches.loadBatches()]);
+  }
+
   private assignment(input: UserInput, old?: SharpUser): { college_id?: number; batch_id: number | null } {
     const college_id = INSTITUTE_ROLES.includes(input.r)
       ? this.institutes.idOf(input.org) ?? this.items().find(u => u.org === input.org && u.collegeId)?.collegeId ?? old?.collegeId
@@ -106,6 +111,7 @@ export class UsersService extends LocalCollection<SharpUser> {
    * Rejects with the API's message. Institute and batch are sent as ids so they persist (see `assignment`).
    */
   async saveUser(input: UserInput, id?: string): Promise<{ user: SharpUser; tempPassword?: string }> {
+    await this.ensureLookups();
     if (id) return { user: await this.saveEdit(input, id) };
     const body: CreateUserBody = {
       role: this.enums.roleSlug(input.r), name: input.n.trim(), username: input.username.trim().toLowerCase(),

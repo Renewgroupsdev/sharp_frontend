@@ -1,9 +1,79 @@
 :host { overflow: auto; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; align-items: start; }
-.card { padding: 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--app-surface-solid); h4 { margin: 0 0 8px; font-size: 13px; color: var(--text-dark); } }
-.muted { color: var(--text-muted); font-size: 12px; }
-.about { margin: 0 0 4px; font-size: 13px; color: var(--text-dark); }
-.field { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-soft); .lbl { font-size: 12px; color: var(--text-dark); } }
-.swatches { display: flex; align-items: center; gap: 6px; }
-.swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; &.active { border-color: var(--text-dark); } }
-.picker { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+
+.layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+.side {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px; position: sticky; top: 0;
+  border: 1px solid var(--border-soft); border-radius: 12px; background: var(--app-surface-solid);
+  button {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+    color: var(--text-muted); font: inherit; font-size: 13px; text-align: left;
+    i { font-size: 15px; }
+    &:hover { background: var(--bg-light-green-soft); color: var(--text-dark); }
+    &.active { background: var(--bg-light-green); color: var(--primary); font-weight: 600; }
+  }
+}
+
+.content { display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 760px; }
+
+.panel {
+  border: 1px solid var(--border-soft); border-radius: 12px; background: var(--app-surface-solid); overflow: hidden;
+  > header { padding: 16px 18px 12px; border-bottom: 1px solid var(--border-soft);
+    h3 { margin: 0 0 2px; font-size: 15px; color: var(--text-dark); }
+    p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); } }
+  > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border-soft); background: var(--bg-light-green-soft); }
+}
+
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--border-soft);
+  &:last-child { border-bottom: 0; }
+  .info { display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    b { font-size: 13px; font-weight: 600; color: var(--text-dark); }
+    span { font-size: 12px; color: var(--text-muted); line-height: 1.45; } }
+}
+
+.swatches { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--app-surface-solid); box-shadow: 0 0 0 1px var(--border-soft-strong); cursor: pointer; &.active { box-shadow: 0 0 0 2px var(--text-dark); } }
+.picker { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+
+.providers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; padding: 16px 18px 6px; }
+.prov {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-soft-strong); border-radius: 10px;
+  background: var(--app-surface-solid); cursor: pointer; font: inherit; text-align: left; color: var(--text-dark); transition: border-color .15s, box-shadow .15s;
+  > i:first-child { font-size: 20px; color: var(--text-muted); }
+  .t { display: flex; flex-direction: column; flex: 1; min-width: 0; b { font-size: 13px; } small { font-size: 11px; color: var(--text-muted); } }
+  .tick { font-size: 17px; color: var(--text-muted); }
+  &:hover { border-color: var(--primary); }
+  &.active { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+    > i:first-child, .tick { color: var(--primary); } }
+}
+
+.form { padding: 12px 18px 6px;
+  h4 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); } }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; .full { grid-column: 1 / -1; } }
+
+.in {
+  display: flex; flex-direction: column; gap: 5px; margin: 8px 0; font-size: 12px; font-weight: 600; color: var(--text-dark);
+  input { padding: 9px 11px; border: 1px solid var(--border-soft-strong); border-radius: 8px; background: var(--app-surface-solid); color: var(--text-dark); font: inherit; font-weight: 400; font-size: 13px;
+    &:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent); }
+    &::placeholder { color: var(--text-muted); opacity: .7; } }
+}
+.chip { margin-left: 6px; padding: 1px 7px; border-radius: 10px; background: var(--bg-light-green); color: var(--text-muted); font-size: 10px; font-style: normal; font-weight: 600;
+  &.on { background: color-mix(in srgb, #18b875 16%, transparent); color: #0f8a5a; } }
+
+.hint { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; font-size: 12px; color: var(--text-muted); }
+
+.result { display: flex; align-items: center; gap: 8px; margin: 6px 18px 14px; padding: 10px 12px; border-radius: 8px; font-size: 12px;
+  &.ok { background: color-mix(in srgb, #18b875 12%, transparent); color: #0f8a5a; }
+  &.bad { background: color-mix(in srgb, #e5484d 12%, transparent); color: #c4373c; } }
+
+.save-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  &:hover:not(:disabled) { background: var(--primary-dark); } &:disabled { opacity: .6; cursor: default; } }
+.danger { color: #c4373c; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; flex-direction: row; overflow-x: auto; button { white-space: nowrap; } }
+  .cols { grid-template-columns: 1fr; }
+  .row { flex-direction: column; align-items: flex-start; }
+}

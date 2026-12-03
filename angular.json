@@ -65,6 +65,7 @@
                   "maximumError": "60kB"
                 }
               ],
+              "baseHref": "/sharp/frontend/",
               "outputHashing": "all"
             },
             "development": {

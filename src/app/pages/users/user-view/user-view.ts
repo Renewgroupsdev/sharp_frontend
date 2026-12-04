@@ -50,14 +50,14 @@ export class UserView {
   private readonly certificatesApi = inject(CertificatesApi);
   private readonly auditApi = inject(AuditLogsApi);
   private readonly toast = inject(ToastService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly usersApi = inject(UsersApi);
 
   /** Courses this student could be enrolled in, and which of their courses were given to them directly. */
   readonly enrollable = signal<StudentCourses>({ enrolled: [], available: [] });
   readonly pickCourse = signal<number | null>(null);
   readonly enrolling = signal(false);
-  protected readonly canEnroll = computed(() => this.isStudent() && this.auth.can('a_users', 'u'));
+  protected readonly canEnroll = computed(() => this.isStudent() && this.auth.can('a_users', 'u') && this.auth.hasActionAccess('a_users_learning.enroll'));
   protected isDirect(courseId: number): boolean { return this.enrollable().enrolled.some(c => c.id === courseId && c.direct); }
 
   async enrollNow(): Promise<void> {
@@ -102,16 +102,22 @@ export class UserView {
   /** The ribbon: students get learning, attendance and certificates; the activity log shows only for roles that may view Logs Management. */
   /** Opened from another module (`focus`): Details plus that module's tab only. From User Management: every tab. */
   private readonly allTabs = computed<{ key: TabKey; label: string; icon: string }[]>(() => [
-    { key: 'details', label: 'Details', icon: 'bi-person-vcard' },
-    ...(this.isStudent() ? [] : [{ key: 'biography' as const, label: 'Biography', icon: 'bi-journal-text' }]),
+    ...(this.auth.hasPart('a_users_profile') ? [{ key: 'details' as const, label: 'Details', icon: 'bi-person-vcard' }] : []),
+    ...(this.isStudent() || !this.auth.hasPart('a_users_profile') ? [] : [{ key: 'biography' as const, label: 'Biography', icon: 'bi-journal-text' }]),
     // A student's learning, attendance and certificates show only to roles that hold those modules.
-    ...(this.isStudent() && this.auth.can('a_learn', 'v') ? [{ key: 'learning' as const, label: 'Learning', icon: 'bi-play-circle' }] : []),
-    ...(this.isStudent() && this.auth.can('a_attend', 'v') ? [{ key: 'attendance' as const, label: 'Attendance', icon: 'bi-calendar-check' }] : []),
-    ...(this.isStudent() && this.auth.can('a_certs', 'v') ? [{ key: 'certificates' as const, label: 'Certificates', icon: 'bi-award' }] : []),
+    ...(this.isStudent() && this.auth.can('a_learn', 'v') && this.auth.hasPart('a_users_learning') ? [{ key: 'learning' as const, label: 'Learning', icon: 'bi-play-circle' }] : []),
+    ...(this.isStudent() && this.auth.can('a_attend', 'v') && this.auth.hasPart('a_users_attend') ? [{ key: 'attendance' as const, label: 'Attendance', icon: 'bi-calendar-check' }] : []),
+    ...(this.isStudent() && this.auth.can('a_certs', 'v') && this.auth.hasPart('a_users_certs') ? [{ key: 'certificates' as const, label: 'Certificates', icon: 'bi-award' }] : []),
     // The log is read from the server, which only gives it to roles that hold Logs Management.
-    ...(this.auth.can('a_logs', 'v') ? [{ key: 'logs' as const, label: 'Activity logs', icon: 'bi-list-check' }] : []),
+    ...(this.auth.can('a_logs', 'v') && this.auth.hasPart('a_users_logs') ? [{ key: 'logs' as const, label: 'Activity logs', icon: 'bi-list-check' }] : []),
   ]);
   readonly tabs = computed(() => (this.data.focus ? this.allTabs().filter(t => t.key === 'details' || t.key === this.data.focus) : this.allTabs()));
+
+  /** A role without the Profile part would open on a tab it does not hold: move to the first tab it does. */
+  private readonly keepTabAllowed = effect(() => {
+    const keys = this.tabs().map(t => t.key);
+    if (keys.length && !keys.includes(this.tab())) this.tab.set(keys[0]);
+  });
 
   readonly courses = signal<Course[]>([]);
   readonly records = signal<AttendanceRecord[]>([]);

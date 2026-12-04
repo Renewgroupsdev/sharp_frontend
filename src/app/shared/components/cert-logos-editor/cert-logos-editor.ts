@@ -1,11 +1,10 @@
 import { Component, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CertLogo, LOGO_POSITIONS } from '../../models/certificate.model';
+import { certDefaultLogoUrl } from '../../utils/certificate-render.util';
 
 const MAX_LOGOS = 4;
 const MAX_BYTES = 150 * 1024;
-// Relative to <base href>, so it also works when the app is served from a sub-folder (live: /sharp/frontend/).
-const DEFAULT_SHARP = 'assets/sharp-logo.svg';
 
 /**
  * The logos of a certificate: the SHARP logo (shown or hidden, replaceable by an upload, with its position) and up to four
@@ -18,9 +17,9 @@ const DEFAULT_SHARP = 'assets/sharp-logo.svg';
   template: `
     <div class="cl">
       <div class="cl-row" [class.off]="!showSharp()">
-        <img class="cl-img" [src]="sharpImage() || defaultSharp" alt="SHARP logo" />
+        <img class="cl-img" [src]="sharpImage() || systemLogo()" alt="Default logo" />
         <div class="cl-main">
-          <label class="cl-sw"><input type="checkbox" [ngModel]="showSharp()" (ngModelChange)="showSharp.set($event); changed.emit()" [ngModelOptions]="{ standalone: true }" /> <span>SHARP logo</span></label>
+          <label class="cl-sw"><input type="checkbox" [ngModel]="showSharp()" (ngModelChange)="showSharp.set($event); changed.emit()" [ngModelOptions]="{ standalone: true }" /> <span>System logo</span></label>
           <div class="cl-btns">
             <label class="cl-btn"><i class="bi bi-upload"></i> {{ sharpImage() ? 'Replace' : 'Upload your own' }}<input type="file" hidden accept="image/png,image/jpeg" (change)="onSharp($event)" /></label>
             @if (sharpImage()) { <button type="button" class="cl-btn" (click)="resetSharp()"><i class="bi bi-arrow-counterclockwise"></i> Use the default</button> }
@@ -81,7 +80,8 @@ export class CertLogosEditor {
 
   protected readonly positions = LOGO_POSITIONS;
   protected readonly max = MAX_LOGOS;
-  protected readonly defaultSharp = DEFAULT_SHARP;
+  /** What a certificate shows when no logo is chosen for it: the system logo set under Settings, else the built-in one. */
+  protected readonly systemLogo = certDefaultLogoUrl;
   protected readonly error = signal('');
   protected label(p: string): string { return p === 'left' ? 'Top left' : p === 'right' ? 'Top right' : 'Top centre'; }
 

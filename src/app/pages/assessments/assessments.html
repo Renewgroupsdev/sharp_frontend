@@ -34,6 +34,7 @@
     </div>
   }
 
+  @if (allowed) {
   <div class="tab-panel">
     <!-- Re-created per kind so each list picks up its own type, columns and filters. -->
     @for (k of [kind()]; track k) {
@@ -51,4 +52,5 @@
       }
     }
   </div>
+  }
 </div>

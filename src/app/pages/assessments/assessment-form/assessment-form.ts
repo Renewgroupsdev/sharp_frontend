@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { AuthService } from '../../../core/auth/auth.service';
 import { AssessmentsService } from '../../../shared/common-services/assessments.service';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { ToastService } from '../../../shared/common-services/toast.service';
@@ -21,6 +22,8 @@ export class AssessmentForm {
   private readonly data = inject<{ id?: string; type?: AssessType; course?: string; lockType?: boolean }>(MAT_DIALOG_DATA);
   private readonly toast = inject(ToastService);
   readonly store = inject(AssessmentsService);
+  /** Uploading or removing the assignment document is its own action. */
+  readonly canAttach = inject(AuthService).hasActionAccess('a_assess_assignment.attachment');
 
   readonly types = ASSESS_TYPES;
   readonly statuses = ASSESS_STATUSES;
@@ -122,7 +125,7 @@ export class AssessmentForm {
 
   /** Uploads the chosen document or removes the old one; resolves with an error message, or null when nothing failed. */
   private async syncFile(rec: Assessment): Promise<string | null> {
-    if (this.isQuiz || (!this.file && !(this.removeFile && rec.attach))) return null;
+    if (this.isQuiz || !this.canAttach || (!this.file && !(this.removeFile && rec.attach))) return null;
     try {
       await this.store.setAttachment(rec.id, this.file);
       return null;

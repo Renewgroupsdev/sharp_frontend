@@ -8,6 +8,9 @@ export const CERT_DEFAULT_ACCENT = '#0E7A4E';
 export interface CertLogo { image: string; position: 'left' | 'center' | 'right' }
 export const LOGO_POSITIONS = ['left', 'center', 'right'] as const;
 export type LogoPosition = (typeof LOGO_POSITIONS)[number];
+/** Where the student's photo sits: on the top row, or above the name. */
+export const PROFILE_POSITIONS = ['top-left', 'top-center', 'top-right', 'left', 'center', 'right'] as const;
+export type ProfilePosition = (typeof PROFILE_POSITIONS)[number];
 export const CERT_STATUSES = ['Pending', 'Issued', 'Rejected', 'Cancelled'] as const;
 
 export type CertStatus = (typeof CERT_STATUSES)[number];
@@ -21,12 +24,18 @@ export interface CertDesign {
   /** Main colour of the border, bar and title (#RRGGBB); the green default when unset. */
   accent?: string | null;
   show_profile: boolean;
+  /** Which side the student's photo sits on; centred when unset. */
+  profile_position?: ProfilePosition;
+  /** The photo's outline: round (default) or square with softly rounded corners. */
+  profile_shape?: 'round' | 'square';
   show_qr: boolean;
   /** The SHARP logo, and the side of the header it sits on. */
   show_logo?: boolean;
   logo_position?: LogoPosition;
   /** Replaces the built-in SHARP logo (PNG / JPEG data URL). */
   logo_image?: string | null;
+  /** Set by the server on an issued certificate: the system logo as it was when it was issued, kept so it never changes. */
+  logo_url?: string | null;
   /** Extra uploaded logos, each with its own position. */
   logos?: CertLogo[];
   signature_name: string | null;
@@ -45,8 +54,20 @@ export interface CertSettings extends CertDesign {
 export const defaultCertSettings = (): CertSettings => ({
   template: 'Classic', type: 'Completion', title: 'Certificate of Completion',
   body: 'This is to certify that {student} has successfully completed the course “{course}” with a score of {score}% on {date}.',
-  show_profile: true, show_qr: true, show_logo: true, logo_position: 'center', signature_name: '', signature_role: '', signature_image: null,
+  show_profile: true, profile_position: 'center', profile_shape: 'round', show_qr: true, show_logo: true, logo_position: 'center', signature_name: '', signature_role: '', signature_image: null,
   prefix: 'SHARP', min_attendance: 75, min_score: 0,
+});
+
+/** A design with every optional field filled in, so older designs saved before a field existed still render and edit correctly. */
+export const withDesignDefaults = (d: CertDesign): CertDesign => ({
+  ...d,
+  accent: d.accent ?? null,
+  profile_position: d.profile_position ?? 'center',
+  profile_shape: d.profile_shape ?? 'round',
+  show_logo: d.show_logo !== false,
+  logo_position: d.logo_position ?? 'center',
+  logo_image: d.logo_image ?? null,
+  logos: [...(d.logos ?? [])],
 });
 
 /** A saved design staff can pick when they create a certificate. */
@@ -69,6 +90,8 @@ export interface MentorReview {
 export interface Certificate {
   id: number;
   number: string | null;
+  /** What the QR printed on the certificate holds: scanning it shows the live status. Null until a number is issued. */
+  qr_token?: string | null;
   status: CertStatus;
   student_id: string;
   name: string;

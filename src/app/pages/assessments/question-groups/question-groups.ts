@@ -1,4 +1,5 @@
 import { Component, Input, inject } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { AssessmentsService } from '../../../shared/common-services/assessments.service';
 import { ToastService } from '../../../shared/common-services/toast.service';
@@ -6,7 +7,6 @@ import { CommonFilterCard } from '../../../shared/components/common-filter-card/
 import { CommonTableCard } from '../../../shared/components/common-table-card/common-table-card';
 import { LocalListBase } from '../../../shared/components/local-list-base';
 import { HeaderActionsDirective } from '../../../shared/directives/header-actions.directive';
-import { CanActionDirective } from '../../../shared/directives/can-action.directive';
 import { AssessType } from '../../../shared/models/assessment.model';
 import { TableColumn, TableRow } from '../../../shared/models/common-components.model';
 import { GroupForm } from '../group-form/group-form';
@@ -15,13 +15,19 @@ import { GroupForm } from '../group-form/group-form';
 @Component({
   selector: 'app-question-groups',
   standalone: true,
-  imports: [CommonFilterCard, CommonTableCard, CanActionDirective, HeaderActionsDirective],
+  imports: [CommonFilterCard, CommonTableCard, HeaderActionsDirective],
   templateUrl: './question-groups.html',
   styleUrls: ['../../../shared/styles/erp-page.scss'],
 })
 export class QuestionGroups extends LocalListBase {
   private readonly store = inject(AssessmentsService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+
+  /** A change needs both the module action and the a_assess_groups part action. */
+  canDo(verb: 'create' | 'edit' | 'delete'): boolean {
+    return this.auth.hasActionAccess(`a_assess.${verb}`) && this.auth.hasActionAccess(`a_assess_groups.${verb}`);
+  }
 
   /** Which kind of group this list holds: quizzes and assessments each have their own. */
   @Input() type: AssessType = 'Quiz';
@@ -50,8 +56,8 @@ export class QuestionGroups extends LocalListBase {
         questions: String(questions), __questions: questions,
         used: String(users.filter(a => a.setup?.groups.includes(g.id)).length),
         actions: [
-          { key: 'edit', icon: 'bi-pencil-square', label: 'Edit', variant: 'primary', permission: 'a_assess.edit' },
-          { key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger', permission: 'a_assess.delete' },
+          ...(this.canDo('edit') ? [{ key: 'edit', icon: 'bi-pencil-square', label: 'Edit', variant: 'primary' as const, permission: 'a_assess.edit' }] : []),
+          ...(this.canDo('delete') ? [{ key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger' as const, permission: 'a_assess.delete' }] : []),
         ],
       };
     });

@@ -106,6 +106,7 @@
               <label for="as-desc">Description</label>
               <div class="input-wrap textarea-wrap"><i class="bi bi-text-paragraph"></i><textarea id="as-desc" name="desc" rows="3" [(ngModel)]="model.desc"></textarea></div>
             </div>
+            @if (canAttach) {
             <div class="form-field full-width">
               <label for="as-attach">Assignment document</label>
               <div class="file-drop">
@@ -120,6 +121,7 @@
                   <span>Remove current document: {{ cur.name }} ({{ cur.size }})</span></label>
               }
             </div>
+            }
           </div>
         </section>
       } @else {

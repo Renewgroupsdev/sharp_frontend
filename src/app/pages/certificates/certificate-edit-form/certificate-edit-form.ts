@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CertLogosEditor } from '../../../shared/components/cert-logos-editor/cert-logos-editor';
-import { CertLogo } from '../../../shared/models/certificate.model';
+import { CertPhotoPosition } from '../../../shared/components/cert-photo-position/cert-photo-position';
+import { CertLogo, ProfilePosition } from '../../../shared/models/certificate.model';
+import { SectionStage, SectionTab } from '../../../shared/components/section-stage/section-stage';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
@@ -9,6 +11,7 @@ import { CertificatesService } from '../../../shared/common-services/certificate
 import { ToastService } from '../../../shared/common-services/toast.service';
 import { CertificateView } from '../../../shared/components/certificate-view/certificate-view';
 import { CERT_TEMPLATES, CERT_TYPES, Certificate } from '../../../shared/models/certificate.model';
+import { UsersService } from '../../../shared/common-services/users.service';
 import { CertificateArt } from '../../../shared/utils/certificate-render.util';
 
 const todayIso = (): string => new Date().toISOString().slice(0, 10);
@@ -22,7 +25,7 @@ const MAX_SIGNATURE_BYTES = 150 * 1024;
 @Component({
   selector: 'app-certificate-edit-form',
   standalone: true,
-  imports: [FormsModule, MatDialogModule, CertificateView, CertLogosEditor],
+  imports: [FormsModule, MatDialogModule, CertificateView, CertLogosEditor, CertPhotoPosition, SectionStage],
   templateUrl: './certificate-edit-form.html',
   styleUrls: ['../../../shared/styles/erp-dialog.scss', './certificate-edit-form.scss'],
 })
@@ -31,6 +34,7 @@ export class CertificateEditForm {
   private readonly store = inject(CertificatesService);
   private readonly actions = inject(CertificateActionsService);
   private readonly toast = inject(ToastService);
+  private readonly users = inject(UsersService);
   protected readonly cert = inject<Certificate>(MAT_DIALOG_DATA);
 
   protected readonly templates = CERT_TEMPLATES;
@@ -39,7 +43,16 @@ export class CertificateEditForm {
   /** A Pending certificate can be left, rejected or issued; a Rejected one can be left or issued. */
   protected readonly statuses = this.cert.status === 'Pending' ? ['Pending', 'Rejected', 'Issued'] : ['Rejected', 'Issued'];
   protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
+  /** The sections shown on the ribbon, in order. */
+  protected readonly tabs: readonly SectionTab[] = [
+    { key: 'design', label: 'Design', icon: 'bi-palette2' },
+    { key: 'wording', label: 'Wording', icon: 'bi-fonts' },
+    { key: 'details', label: 'Details', icon: 'bi-card-checklist' },
+    { key: 'signature', label: 'Signature', icon: 'bi-pen' },
+    { key: 'logos', label: 'Logos', icon: 'bi-images' },
+    { key: 'extras', label: 'Photo & QR', icon: 'bi-person-badge' },
+  ];
+  protected readonly tab = signal('design');
 
   /** The number it will get on issue (prefix, year, id), shown read-only. */
   protected readonly numberPreview = `${this.store.settings().prefix}-${new Date().getFullYear()}-${String(this.cert.id).padStart(5, '0')}`;
@@ -56,6 +69,8 @@ export class CertificateEditForm {
     signatureRole: this.cert.design.signature_role ?? '',
     signatureImage: this.cert.design.signature_image as string | null,
     showProfile: this.cert.design.show_profile,
+    profilePosition: (this.cert.design.profile_position ?? 'center') as string,
+    profileShape: (this.cert.design.profile_shape ?? 'round') as string,
     showQr: this.cert.design.show_qr,
     showLogo: this.cert.design.show_logo !== false,
     logoPosition: (this.cert.design.logo_position ?? 'center') as string,
@@ -87,7 +102,7 @@ export class CertificateEditForm {
     const m = this.model;
     return {
       name: this.cert.name,
-      photo: this.cert.photo ?? null,
+      photo: this.cert.photo || this.users.photoOf(this.cert.student_id) || null,
       course: this.cert.course,
       score: m.score === '' ? null : Number(m.score),
       number: this.cert.number,
@@ -95,7 +110,7 @@ export class CertificateEditForm {
       issue_date: m.issueDate || null,
       design: {
         template: m.template, type: m.type, title: m.title, body: m.body, accent: m.accent,
-        show_profile: m.showProfile, show_qr: m.showQr, show_logo: m.showLogo, logo_position: m.logoPosition as 'left' | 'center' | 'right', logos: m.logos, logo_image: m.logoImage,
+        show_profile: m.showProfile, profile_position: m.profilePosition as ProfilePosition, profile_shape: m.profileShape as 'round' | 'square', show_qr: m.showQr, show_logo: m.showLogo, logo_position: m.logoPosition as 'left' | 'center' | 'right', logos: m.logos, logo_image: m.logoImage,
         signature_name: m.signatureName, signature_role: m.signatureRole, signature_image: m.signatureImage,
       },
     };
@@ -132,24 +147,23 @@ export class CertificateEditForm {
     try {
       await this.store.loadSettings();
     } catch (e) {
-      return void this.serverError.set(apiErrorMessage(e));
+      return void this.toast.error('Could not load settings', apiErrorMessage(e));
     }
     const s = this.store.settings();
     Object.assign(this.model, {
       template: s.template, type: s.type, title: s.title, body: s.body,
       signatureName: s.signature_name ?? '', signatureRole: s.signature_role ?? '', signatureImage: s.signature_image,
-      showProfile: s.show_profile, showQr: s.show_qr, showLogo: s.show_logo !== false, logoPosition: s.logo_position ?? 'center', logoImage: s.logo_image ?? null, logos: [...(s.logos ?? [])], minAttendance: String(s.min_attendance),
+      showProfile: s.show_profile, profilePosition: (s.profile_position ?? 'center') as string, profileShape: (s.profile_shape ?? 'round') as string, showQr: s.show_qr, showLogo: s.show_logo !== false, logoPosition: s.logo_position ?? 'center', logoImage: s.logo_image ?? null, logos: [...(s.logos ?? [])], minAttendance: String(s.min_attendance),
       score: this.cert.score_live === null || this.cert.score_live === undefined ? '' : String(this.cert.score_live),
     });
     this.touch();
   }
 
   protected async save(): Promise<void> {
-    this.serverError.set(null);
     const m = this.model;
-    if (!m.title.trim()) return void this.serverError.set('The title is required.');
-    if (m.score !== '' && !(Number(m.score) >= 0 && Number(m.score) <= 100)) return void this.serverError.set('The score must be between 0 and 100.');
-    if (m.minAttendance !== '' && !(Number(m.minAttendance) >= 0 && Number(m.minAttendance) <= 100)) return void this.serverError.set('The minimum attendance must be between 0 and 100.');
+    if (!m.title.trim()) return void this.toast.error('Title is required', 'Add a title on the Wording tab.');
+    if (m.score !== '' && !(Number(m.score) >= 0 && Number(m.score) <= 100)) return void this.toast.error('Score is not valid', 'It must be between 0 and 100 (Details tab).');
+    if (m.minAttendance !== '' && !(Number(m.minAttendance) >= 0 && Number(m.minAttendance) <= 100)) return void this.toast.error('Minimum attendance is not valid', 'It must be between 0 and 100 (Details tab).');
     if (this.saving()) return;
     this.saving.set(true);
     try {
@@ -160,13 +174,13 @@ export class CertificateEditForm {
         design: {
           template: m.template, type: m.type, title: m.title.trim(), body: m.body, accent: m.accent,
           signature_name: m.signatureName.trim() || null, signature_role: m.signatureRole.trim() || null,
-          signature_image: m.signatureImage, show_profile: m.showProfile, show_qr: m.showQr, show_logo: m.showLogo, logo_position: m.logoPosition, logos: m.logos, logo_image: m.logoImage,
+          signature_image: m.signatureImage, show_profile: m.showProfile, profile_position: m.profilePosition, profile_shape: m.profileShape, show_qr: m.showQr, show_logo: m.showLogo, logo_position: m.logoPosition, logos: m.logos, logo_image: m.logoImage,
         },
       });
       await this.applyStatus(saved);
       this.ref.close(true);
     } catch (e) {
-      this.serverError.set(apiErrorMessage(e));
+      this.toast.error('Could not save the certificate', apiErrorMessage(e));
     } finally {
       this.saving.set(false);
     }

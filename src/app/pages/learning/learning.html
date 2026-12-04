@@ -5,15 +5,19 @@
       <p class="page-subtitle">Students by course with their progress, filterable by name, progress, course and institute.</p>
     </div>
     <div class="header-actions">
-      <button *appCan="'a_learn.create'" type="button" class="add-lead-btn" (click)="addRecord()"><i class="bi bi-plus-lg"></i> Add record</button>
+      <button *appCan="'a_learn_records.add'" type="button" class="add-lead-btn" (click)="addRecord()"><i class="bi bi-plus-lg"></i> Add record</button>
     </div>
   </div>
 
-  <app-count-ribbon class="d-block mb-2" [items]="stats()" />
+  @if (!auth.hasPart('a_learn_records')) {
+    <div class="text-muted p-3" role="alert">You do not have access to learning records.</div>
+  } @else {
+  <app-count-ribbon class="d-block mb-2" [items]="stats()" [activeKeys]="activeRibbonKeys" (select)="onRibbonSelect($event)" />
 
   <app-common-filter-card
     searchPlaceholder="Search student name or ID"
     [filters]="filters"
+    exportAction="a_learn_records.export"
     (exportClick)="onExport($event)"
     (searchChange)="onSearch($event)"
     (filtersChange)="onFiltersChange($event)"
@@ -38,4 +42,5 @@
       (profileClick)="openProfile($event)"
     ></app-common-table-card>
   </div>
+  }
 </div>

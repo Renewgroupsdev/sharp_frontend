@@ -5,23 +5,26 @@
       <p class="page-subtitle">Each course run for a batch: its dates, the students enrolled and the mentors teaching it.</p>
     </div>
     <div class="header-actions en-actions">
-      <button *appCan="'a_enroll.create'" type="button" class="cancel-btn" (click)="openImport()"><i class="bi bi-file-earmark-arrow-up"></i> Import CSV</button>
-      <button *appCan="'a_enroll.create'" type="button" class="add-lead-btn" (click)="addEnrollment()"><i class="bi bi-plus-lg"></i> New enrollment</button>
+      <button *appCan="'a_enroll_list.import'" type="button" class="cancel-btn" (click)="openImport()"><i class="bi bi-file-earmark-arrow-up"></i> Import CSV</button>
+      <button *appCan="'a_enroll_list.add'" type="button" class="add-lead-btn" (click)="addEnrollment()"><i class="bi bi-plus-lg"></i> New enrollment</button>
     </div>
   </div>
 
   <div class="segment en-view" role="tablist" aria-label="Enrollment view">
-    @for (v of views; track v.key) {
+    @for (v of visibleViews(); track v.key) {
       <button type="button" role="tab" [class.active]="view() === v.key" [attr.aria-selected]="view() === v.key" (click)="setView(v.key)"><i class="bi" [class]="v.icon"></i> {{ v.label }}</button>
     }
   </div>
 
-  @if (view() !== 'history') {
+  @if (!visibleViews().length) {
+    <div class="en-empty">You do not have access to any enrollment view.</div>
+  } @else if (view() !== 'history') {
     <app-count-ribbon class="d-block mb-2" [items]="stats()" [activeKeys]="activeRibbonKeys" (select)="onRibbonSelect($event)" />
 
     <app-common-filter-card
       searchPlaceholder="Search course or batch"
       [filters]="filters"
+      exportAction="a_enroll_list.export"
       (exportClick)="onExport($event)"
       (searchChange)="onSearch($event)"
       (filtersChange)="onFiltersChange($event)"
@@ -31,8 +34,8 @@
       <div class="en-bulk" role="region" aria-label="Bulk actions">
         <b>{{ selected().length }} selected</b>
         <span class="grow"></span>
-        <button *appCan="'a_enroll.create'" type="button" class="cancel-btn" (click)="copySelected()"><i class="bi bi-copy"></i> Copy to batches</button>
-        <button *appCan="'a_enroll.delete'" type="button" class="cancel-btn danger" (click)="removeSelected()"><i class="bi bi-trash3"></i> Remove</button>
+        <button *appCan="'a_enroll_list.copy'" type="button" class="cancel-btn" (click)="copySelected()"><i class="bi bi-copy"></i> Copy to batches</button>
+        <button *appCan="'a_enroll_list.remove'" type="button" class="cancel-btn danger" (click)="removeSelected()"><i class="bi bi-trash3"></i> Remove</button>
         <button type="button" class="cancel-btn" (click)="clearSelection()">Clear</button>
       </div>
     }
@@ -71,7 +74,7 @@
           <article class="en-card" [class.picked]="isSelected(e.id)">
             <header>
               <label class="en-pick"><input type="checkbox" class="row-check" [checked]="isSelected(e.id)" (change)="toggleSelect(e.id, $any($event.target).checked)" [attr.aria-label]="'Select ' + e.course + ' for ' + e.batch" /></label>
-              <button type="button" class="en-title" (click)="openDetail(e.id)">
+              <button type="button" class="en-title" [disabled]="!canDetail" (click)="openDetail(e.id)">
                 <h4 [title]="e.course">{{ e.course }}</h4>
                 <small>{{ e.code }}</small>
               </button>
@@ -84,17 +87,17 @@
             </ul>
 
             <div class="en-counts">
-              <button type="button" [disabled]="!e.students" (click)="openMembers(e.id, 'students')" [attr.aria-label]="e.students + ' students, open the list'">
+              <button type="button" [disabled]="!e.students || !canMembers" (click)="openMembers(e.id, 'students')" [attr.aria-label]="e.students + ' students, open the list'">
                 <i class="bi bi-mortarboard-fill"></i><b>{{ e.students }}</b><span>Students</span>
               </button>
-              <button type="button" [disabled]="!e.mentors" (click)="openMembers(e.id, 'mentors')" [attr.aria-label]="e.mentors + ' mentors, open the list'">
+              <button type="button" [disabled]="!e.mentors || !canMembers" (click)="openMembers(e.id, 'mentors')" [attr.aria-label]="e.mentors + ' mentors, open the list'">
                 <i class="bi bi-person-workspace"></i><b>{{ e.mentors }}</b><span>Mentors</span>
               </button>
             </div>
 
             <footer>
-              <button type="button" class="en-link" (click)="openDetail(e.id)"><i class="bi bi-box-arrow-up-right"></i> Details</button>
-              <button *appCan="'a_enroll.delete'" type="button" class="en-remove" (click)="remove(e.id)"><i class="bi bi-trash3"></i> Remove</button>
+              <button *appCan="'a_enroll_detail.view'" type="button" class="en-link" (click)="openDetail(e.id)"><i class="bi bi-box-arrow-up-right"></i> Details</button>
+              <button *appCan="'a_enroll_list.remove'" type="button" class="en-remove" (click)="remove(e.id)"><i class="bi bi-trash3"></i> Remove</button>
             </footer>
           </article>
         } @empty {

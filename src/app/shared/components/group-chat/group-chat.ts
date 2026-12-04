@@ -32,7 +32,8 @@ export class GroupChat implements AfterViewChecked {
   private readonly api = inject(CommunityApi);
   private readonly toast = inject(ToastService);
   private readonly realtime = inject(RealtimeService);
-  private readonly userId = inject(AuthService).userId;
+  protected readonly auth = inject(AuthService);
+  private readonly userId = this.auth.userId;
   private readonly attachmentPreview = inject(AttachmentPreviewService);
 
   readonly groupId = input.required<number>();
@@ -40,6 +41,8 @@ export class GroupChat implements AfterViewChecked {
   readonly canPost = input(true);
   /** Staff can take a message out of the conversation. */
   readonly canRemove = input(false);
+  protected readonly mayRemove = computed(() => this.canRemove() && this.auth.hasActionAccess('a_comms_moderation.remove'));
+  protected readonly maySend = computed(() => this.canPost() && this.auth.hasActionAccess('a_comms_chat.send'));
   readonly announcement = input(false);
   /** WhatsApp-style bubbles (own messages on the right) that fill their container; used by the floating chat. */
   readonly bubbles = input(false);

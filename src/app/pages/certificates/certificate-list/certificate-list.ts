@@ -91,14 +91,14 @@ export class CertificateList extends LocalListBase implements OnInit {
   private actionsFor(c: Certificate): QuickAction[] {
     const list: QuickAction[] = [{ key: 'view', icon: 'bi-eye', label: 'Preview', variant: 'primary', permission: 'a_certs.view' }];
     if (c.status === 'Issued') {
-      list.push({ key: 'download', icon: 'bi-download', label: 'Download', variant: 'primary', permission: 'a_certs.view' });
-      list.push({ key: 'cancel', icon: 'bi-slash-circle', label: 'Cancel certificate', variant: 'danger', permission: 'a_certs.edit' });
+      list.push({ key: 'download', icon: 'bi-download', label: 'Download', variant: 'primary', permission: 'a_certs_list.download' });
+      list.push({ key: 'cancel', icon: 'bi-slash-circle', label: 'Cancel certificate', variant: 'danger', permission: 'a_certs_list.cancel' });
     } else if (c.status === 'Cancelled') {
       list.push({ key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger', permission: 'a_certs.delete' });
     } else {
       list.push({ key: 'edit', icon: 'bi-pencil-square', label: 'Edit details', variant: 'primary', permission: 'a_certs.edit' });
-      list.push({ key: 'issue', icon: 'bi-patch-check', label: 'Issue', variant: 'primary', permission: 'a_certs.edit' });
-      if (c.status === 'Pending') list.push({ key: 'reject', icon: 'bi-x-circle', label: 'Reject', variant: 'danger', permission: 'a_certs.edit' });
+      list.push({ key: 'issue', icon: 'bi-patch-check', label: 'Issue', variant: 'primary', permission: 'a_certs_list.issue' });
+      if (c.status === 'Pending') list.push({ key: 'reject', icon: 'bi-x-circle', label: 'Reject', variant: 'danger', permission: 'a_certs_list.reject' });
       list.push({ key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger', permission: 'a_certs.delete' });
     }
     return list;

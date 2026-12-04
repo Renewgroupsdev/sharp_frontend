@@ -5,15 +5,17 @@
       <p class="page-subtitle">Automatic notifications (who gets them and the wording) and messages you write by hand. Each one reaches the person's bell the moment it is sent.</p>
     </div>
     <div class="header-actions">
-      <button *appCan="'a_notif.create'" type="button" class="add-lead-btn" (click)="send()"><i class="bi bi-send"></i> Send notification</button>
+      <button *appCan="'a_notif_send.send'" type="button" class="add-lead-btn" (click)="send()"><i class="bi bi-send"></i> Send notification</button>
     </div>
   </div>
 
+  @if (auth.hasPart('a_notif_rules')) {
   <app-count-ribbon class="d-block mb-2" [items]="stats()" [activeKeys]="activeRibbonKeys" (select)="onRibbonSelect($event)" />
 
   <app-common-filter-card
     searchPlaceholder="Search by event, audience or wording..."
     [filters]="filters"
+    exportAction="a_notif.export"
     (exportClick)="onExport($event)"
     (searchChange)="onSearch($event)"
     (filtersChange)="onFiltersChange($event)"
@@ -37,4 +39,5 @@
       (quickActionClick)="onQuickAction($event)"
     ></app-common-table-card>
   </div>
+  }
 </div>

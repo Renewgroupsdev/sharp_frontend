@@ -4,6 +4,7 @@
   <app-common-filter-card
     searchPlaceholder="Search student, ID or quiz"
     [filters]="filters"
+    [showExport]="canExport"
     (exportClick)="onExport($event)"
     (searchChange)="onSearch($event)"
     (filtersChange)="onFiltersChange($event)"

@@ -5,18 +5,21 @@
       <p class="page-subtitle">Everything done in the system: sign-ins, creates, updates, reviews and approvals, with who did it and about whom.</p>
     </div>
     <div class="header-actions">
-      <button type="button" class="ghost-btn" (click)="download()"><i class="bi bi-download"></i> Download</button>
+      <button *appCan="'a_logs_list.export'" type="button" class="ghost-btn" (click)="download()"><i class="bi bi-download"></i> Download</button>
     </div>
   </div>
 
   @if (error(); as err) { <p class="empty" role="alert">{{ err }}</p> }
 
+  @if (auth.hasPart('a_logs_list')) {
   <div class="filters">
+    @if (auth.hasActionAccess('a_logs_list.filter')) {
     <input class="date-input search" type="search" placeholder="Search actor, activity or details" [ngModel]="search()" (ngModelChange)="search.set($event)" />
     <select class="date-input" [ngModel]="role()" (ngModelChange)="role.set($event)">
       <option value="">All roles</option>
       @for (r of roles(); track r) { <option [value]="r">{{ r }}</option> }
     </select>
+    }
     <span class="count">{{ rows().length }} entries</span>
   </div>
 
@@ -46,4 +49,5 @@
       </tbody>
     </table>
   </div>
+  }
 </section>

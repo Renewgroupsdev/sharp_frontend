@@ -4,7 +4,7 @@
       <div><b>{{ c.chapters.length }}</b><span>Modules</span></div>
       <div><b>{{ totals().lessons }}</b><span>Lessons</span></div>
       <div><b>{{ totals().minutes }}</b><span>Minutes</span></div>
-      @if (!readonly()) {
+      @if (canAddModule()) {
         <button type="button" class="mini primary cm-add" (click)="openModule()"><i class="bi bi-plus-lg"></i> Add module</button>
       }
     </div>
@@ -20,10 +20,10 @@
         </div>
         @if (ch.status === 'Draft') { <span class="badge-draft">Draft</span> }
         <span class="spacer"></span>
-        @if (!readonly()) {
-          <button type="button" class="mini primary" (click)="openLesson(ch.id)"><i class="bi bi-plus-lg"></i> Add lesson</button>
-          <button type="button" class="icon-btn" title="Edit module" aria-label="Edit module" (click)="openModule(ch.id)"><i class="bi bi-pencil-square"></i></button>
-          <button type="button" class="icon-btn danger" title="Delete module" aria-label="Delete module" (click)="deleteChapter(ch.id)"><i class="bi bi-trash3"></i></button>
+        @if (canAddLesson() || canEditModule() || canDeleteModule()) {
+          @if (canAddLesson()) { <button type="button" class="mini primary" (click)="openLesson(ch.id)"><i class="bi bi-plus-lg"></i> Add lesson</button> }
+          @if (canEditModule()) { <button type="button" class="icon-btn" title="Edit module" aria-label="Edit module" (click)="openModule(ch.id)"><i class="bi bi-pencil-square"></i></button> }
+          @if (canDeleteModule()) { <button type="button" class="icon-btn danger" title="Delete module" aria-label="Delete module" (click)="deleteChapter(ch.id)"><i class="bi bi-trash3"></i></button> }
         }
       </div>
       @if (ch.desc) { <div class="chapter-desc">{{ ch.desc }}</div> }
@@ -38,10 +38,10 @@
               <span class="tag"><i class="bi bi-clock"></i> {{ l.dur || 0 }} min</span>
             </span>
           </div>
-          @if (!readonly()) {
+          @if (canEditLesson() || canDeleteLesson()) {
             <span class="lesson-actions">
-              <button type="button" class="icon-btn" title="Edit lesson" aria-label="Edit lesson" (click)="openLesson(ch.id, l.id)"><i class="bi bi-pencil-square"></i></button>
-              <button type="button" class="icon-btn danger" title="Delete lesson" aria-label="Delete lesson" (click)="deleteLesson(ch.id, l.id)"><i class="bi bi-trash3"></i></button>
+              @if (canEditLesson()) { <button type="button" class="icon-btn" title="Edit lesson" aria-label="Edit lesson" (click)="openLesson(ch.id, l.id)"><i class="bi bi-pencil-square"></i></button> }
+              @if (canDeleteLesson()) { <button type="button" class="icon-btn danger" title="Delete lesson" aria-label="Delete lesson" (click)="deleteLesson(ch.id, l.id)"><i class="bi bi-trash3"></i></button> }
             </span>
           }
         </div>
@@ -53,7 +53,7 @@
     <div class="empty">
       <i class="bi bi-journal-plus"></i>
       <p>No modules yet.</p>
-      @if (!readonly()) {
+      @if (canAddModule()) {
         <button type="button" class="mini primary" (click)="openModule()"><i class="bi bi-plus-lg"></i> Add first module</button>
       }
     </div>

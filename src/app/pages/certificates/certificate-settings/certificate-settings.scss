@@ -53,12 +53,15 @@
 .cs-up { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 12px; border: 1px solid #D0D5DD; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: #080536; cursor: pointer; &:hover { background: #F2F4F7; } }
 
 .cs-switches { display: flex; flex-direction: column; gap: 10px; }
-.cs-switch { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #E4E7EC; border-radius: 10px; cursor: pointer;
-  input { position: absolute; opacity: 0; pointer-events: none; }
+.cs-switch { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #E4E7EC; border-radius: 10px; cursor: pointer;
+  input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   .track { position: relative; flex: 0 0 auto; width: 38px; height: 22px; border-radius: 99px; background: #D0D5DD; transition: background .15s;
     &::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; } }
   input:checked + .track { background: #080536; &::after { transform: translateX(16px); } }
   input:focus-visible + .track { outline: 2px solid #080536; outline-offset: 2px; }
   .txt { display: flex; flex-direction: column; b { font-size: 13px; color: #101828; } small { font-size: 11.5px; color: #667085; } } }
 
+.cs-pos { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid #E4E7EC; border-radius: 12px; background: #F9FAFB; b { font-size: 13px; font-weight: 700; color: #101828; } }
+
 @media (max-width: 1100px) { .cs { grid-template-columns: 1fr; } .cs-right { position: static; } .form-grid.three { grid-template-columns: 1fr; } }
+.cs-fs { border: 0; margin: 0; padding: 0; min-width: 0; &:disabled { opacity: .6; } }

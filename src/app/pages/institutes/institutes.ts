@@ -14,7 +14,8 @@ import { CommonTableCard } from '../../shared/components/common-table-card/commo
 import { LocalListBase } from '../../shared/components/local-list-base';
 import { CanActionDirective } from '../../shared/directives/can-action.directive';
 import { ToastService } from '../../shared/common-services/toast.service';
-import { DetailCardData, ExportFormat, FilterOption, QuickAction, TableColumn, TableRow } from '../../shared/models/common-components.model';
+import { ExportFormat, FilterOption, QuickAction, RibbonItem, TableColumn, TableRow } from '../../shared/models/common-components.model';
+import { cityOptions } from '../../shared/data/tn-cities';
 import { BatchRecord } from '../../shared/models/institute.model';
 import { BatchForm } from './batch-form/batch-form';
 import { BatchView } from './batch-view/batch-view';
@@ -54,10 +55,10 @@ const BATCH_STATUS_LABEL: Record<string, string> = { running: 'In progress', enr
 const action = (key: string, icon: string, label: string, permission: string, variant?: QuickAction['variant']): QuickAction => ({ key, icon, label, permission, variant });
 
 /** Row buttons shared by both tables; `noun` only feeds the tooltips. */
-const rowActions = (noun: string): QuickAction[] => [
-  action('view', 'bi-eye-fill', `View ${noun}`, 'a_orgs.view'),
-  action('edit', 'bi-pencil-square', `Edit ${noun}`, 'a_orgs.edit', 'primary'),
-  action('delete', 'bi-trash3-fill', `Delete ${noun}`, 'a_orgs.delete', 'danger'),
+const rowActions = (noun: string, part: string): QuickAction[] => [
+  action('view', 'bi-eye-fill', `View ${noun}`, `${part}.open`),
+  action('edit', 'bi-pencil-square', `Edit ${noun}`, `${part}.change`, 'primary'),
+  action('delete', 'bi-trash3-fill', `Delete ${noun}`, `${part}.remove`, 'danger'),
 ];
 
 /** Institute Management: colleges / institutes and the batches they take part in (search, filter, add / edit / delete, export). */
@@ -76,7 +77,8 @@ export class Institutes extends LocalListBase implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly tab = signal<OrgTab>('inst');
-  private readonly authForTabs = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly authForTabs = this.auth;
   readonly tabs: { key: OrgTab; label: string }[] = [
     { key: 'inst' as OrgTab, label: 'Colleges / institutes', slug: 'a_orgs.tab.institutes' },
     { key: 'batch' as OrgTab, label: 'Batch details', slug: 'a_orgs.tab.batches' },
@@ -85,6 +87,10 @@ export class Institutes extends LocalListBase implements OnInit {
   override columns = INSTITUTE_COLUMNS;
   override filters = this.instituteFilters();
   protected override filterFields = { status: 'status', source: 'city', branch: ['city'] };
+
+  /** The list part the role holds for the active tab. */
+  readonly listVisible = computed(() => this.auth.hasPart(this.tab() === 'inst' ? 'a_orgs_inst' : 'a_orgs_batch'));
+  canExport(): boolean { return this.auth.hasActionAccess(this.tab() === 'inst' ? 'a_orgs_inst.export' : 'a_orgs_batch.export'); }
 
   /** Rows are rebuilt from the active tab's store, so counts in the footer use the matching noun. */
   protected get noun(): string { return this.tab() === 'inst' ? 'institutes' : 'batches'; }
@@ -97,6 +103,7 @@ export class Institutes extends LocalListBase implements OnInit {
     // Batches reference institutes by name, so load institutes first.
     void this.institutes.loadInstitutes()
       .catch(error => this.toast.error('Unable to load institutes', apiErrorMessage(error)))
+      .then(() => { if (this.tab() === 'inst') this.filters = this.instituteFilters(); }) // adds any saved city outside the TN list
       .then(() => this.batches.loadBatches())
       .then(() => this.courses.loadFromApi())
       .catch(error => this.toast.error('Unable to load batches', apiErrorMessage(error)));
@@ -109,21 +116,21 @@ export class Institutes extends LocalListBase implements OnInit {
   get title(): string { return this.tab() === 'inst' ? 'Colleges / institutes' : 'Batches'; }
 
   /** Stat tiles for the active tab. */
-  readonly stats = computed<DetailCardData[]>(() => {
+  readonly stats = computed<RibbonItem[]>(() => {
     if (this.tab() === 'batch') {
       const list = this.batches.items();
       const seats = list.reduce((n, b) => n + b.seats, 0);
       return [
         { label: 'Batches', value: list.length, icon: 'bi-collection-fill', iconVariant: 'blue' },
-        { label: 'In progress', value: list.filter(b => b.st === 'running').length, icon: 'bi-play-circle-fill', iconVariant: 'orange' },
-        { label: 'Upcoming', value: list.filter(b => b.st === 'enrolling').length, icon: 'bi-calendar-plus-fill', iconVariant: 'green' },
+        { label: 'In progress', value: list.filter(b => b.st === 'running').length, icon: 'bi-play-circle-fill', iconVariant: 'orange', filter: { key: 'status', value: BATCH_STATUS_LABEL['running'] } },
+        { label: 'Upcoming', value: list.filter(b => b.st === 'enrolling').length, icon: 'bi-calendar-plus-fill', iconVariant: 'green', filter: { key: 'status', value: BATCH_STATUS_LABEL['enrolling'] } },
         { label: 'Total seats', value: seats, icon: 'bi-person-workspace', iconVariant: 'purple' },
       ];
     }
     const list = this.institutes.items();
     return [
       { label: 'Institutes', value: list.length, icon: 'bi-bank2', iconVariant: 'blue' },
-      { label: 'Active', value: list.filter(o => o.st === 'Active').length, icon: 'bi-check-circle-fill', iconVariant: 'green' },
+      { label: 'Active', value: list.filter(o => o.st === 'Active').length, icon: 'bi-check-circle-fill', iconVariant: 'green', filter: { key: 'status', value: 'Active' } },
       { label: 'Students enrolled', value: list.reduce((n, o) => n + this.institutes.studentCount(o), 0), icon: 'bi-mortarboard-fill', iconVariant: 'purple' },
       { label: 'Cities', value: new Set(list.map(o => o.city)).size, icon: 'bi-geo-alt-fill', iconVariant: 'orange' },
     ];
@@ -163,7 +170,7 @@ export class Institutes extends LocalListBase implements OnInit {
       students,
       __students: students.length,
       status: o.st,
-      actions: rowActions('institute'),
+      actions: rowActions('institute', 'a_orgs_inst'),
     };
   }
 
@@ -186,16 +193,16 @@ export class Institutes extends LocalListBase implements OnInit {
       orgs,
       courses: b.courses ?? [], __courses: b.courses?.length ?? 0,
       status: BATCH_STATUS_LABEL[b.st] ?? b.st,
-      actions: rowActions('batch'),
+      actions: rowActions('batch', 'a_orgs_batch'),
     };
   }
 
   /** Filter-card config for the institutes tab: status plus city (reuses the card's `source` slot). */
   private instituteFilters(): FilterOption[] {
-    const cities = [...new Set(this.institutes.items().map(o => o.city))].sort();
+    const cities = cityOptions(this.institutes.items().map(o => o.city));
     return [
       { key: 'status', label: 'Status', options: ['Active', 'Inactive'] },
-      { key: 'source', label: 'City', options: cities },
+      { key: 'branch', label: 'City', multiSelect: true, options: cities },
     ];
   }
 

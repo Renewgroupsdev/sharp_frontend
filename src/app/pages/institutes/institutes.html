@@ -8,21 +8,25 @@
     </div>
     <div class="header-actions">
       @if (tab() === 'inst') {
-        <button *appCan="'a_orgs.create'" type="button" class="add-lead-btn" (click)="addInstitute()"><i class="bi bi-plus-lg"></i> Add college / institute</button>
+        <button *appCan="'a_orgs_inst.add'" type="button" class="add-lead-btn" (click)="addInstitute()"><i class="bi bi-plus-lg"></i> Add college / institute</button>
       } @else {
-        <button *appCan="'a_orgs.create'" type="button" class="add-lead-btn" (click)="addBatch()"><i class="bi bi-plus-lg"></i> Add batch</button>
+        <button *appCan="'a_orgs_batch.add'" type="button" class="add-lead-btn" (click)="addBatch()"><i class="bi bi-plus-lg"></i> Add batch</button>
       }
     </div>
   </div>
 
-  <app-count-ribbon class="d-block mb-2" [items]="stats()" />
+  @if (auth.hasPart('a_orgs_stats')) {
+    <app-count-ribbon class="d-block mb-2" [items]="stats()" [activeKeys]="activeRibbonKeys" (select)="onRibbonSelect($event)" />
+  }
+
+  @if (listVisible()) {
 
   <!-- Re-created per tab so the filter card's own search / filter state starts clean. -->
   @for (t of [tab()]; track t) {
     <app-common-filter-card
       [searchPlaceholder]="searchPlaceholder"
       [filters]="filters"
-      [showExport]="true"
+      [showExport]="canExport()"
       (exportClick)="onExport($event)"
       (searchChange)="onSearch($event)"
       (filtersChange)="onFiltersChange($event)"
@@ -48,4 +52,5 @@
       (profileClick)="open($event)"
     ></app-common-table-card>
   </div>
+  }
 </div>

@@ -42,8 +42,8 @@
 
     <div class="modal-footer-custom">
       <button type="button" class="cancel-btn" (click)="close()">Close</button>
-      <button *appCan="'a_orgs.delete'" type="button" class="cancel-btn danger" (click)="remove()"><i class="bi bi-trash3"></i> Delete</button>
-      <button *appCan="'a_orgs.edit'" type="button" class="save-btn" (click)="edit()"><i class="bi bi-pencil-square"></i> Edit</button>
+      <button *appCan="'a_orgs_batch.remove'" type="button" class="cancel-btn danger" (click)="remove()"><i class="bi bi-trash3"></i> Delete</button>
+      <button *appCan="'a_orgs_batch.change'" type="button" class="save-btn" (click)="edit()"><i class="bi bi-pencil-square"></i> Edit</button>
     </div>
   </div>
 }

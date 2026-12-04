@@ -7,8 +7,8 @@
   </div>
 
   <div class="segment att-tabs" role="tablist">
-    @if (showListTab) { <button type="button" role="tab" [class.active]="tab() === 'list'" (click)="tab.set('list')">Attendance list ({{ pending() }} to mark)</button> }
-    @if (showManualTab) { <button type="button" role="tab" [class.active]="tab() === 'manual'" (click)="tab.set('manual')">Mark manual attendance</button> }
+    @if (showListTab()) { <button type="button" role="tab" [class.active]="tab() === 'list'" (click)="setTab('list')">Attendance list ({{ pending() }} to mark)</button> }
+    @if (showManualTab()) { <button type="button" role="tab" [class.active]="tab() === 'manual'" (click)="setTab('manual')">Mark manual attendance</button> }
   </div>
 
   @switch (tab()) {
@@ -18,6 +18,7 @@
       <app-count-ribbon class="d-block mb-2" [items]="stats()" [activeKeys]="activeRibbonKeys" (select)="onRibbonSelect($event)" />
 
       <app-common-filter-card
+        [showExport]="canExport()"
         searchPlaceholder="Search student name, ID, institute or reason"
         [filters]="filters"
         (exportClick)="onExport($event)"
@@ -63,9 +64,9 @@
         <label>Date <input type="date" [ngModel]="mDate()" (ngModelChange)="mDate.set($event)" /></label>
       </div>
       <p class="att-hint">Students with no attendance for the day are listed here as <b>Pending</b>. Students who sent a report, or are already marked, are not shown. A remark is required for every manual mark.
-        <button type="button" class="att-link" (click)="selectUnmarked()" [disabled]="!unmarkedCount()">Select all ({{ unmarkedCount() }})</button></p>
-      @if (selected().size) {
-        <div class="att-selbar" *appCan="'a_attend.create'">
+        @if (canBulk()) { <button type="button" class="att-link" (click)="selectUnmarked()" [disabled]="!unmarkedCount()">Select all ({{ unmarkedCount() }})</button> }</p>
+      @if (canBulk() && selected().size) {
+        <div class="att-selbar">
           <b>{{ selected().size }} selected</b>
           <button type="button" class="att-link" (click)="toggleAll(false)">Clear</button>
           <button type="button" class="att-btn" (click)="bulkOpen.set(true)"><i class="bi bi-people-fill"></i> Bulk mark attendance</button>
@@ -87,11 +88,11 @@
       <div class="att-card">
         <div class="att-scroll">
           <table class="att-table">
-            <thead><tr><th class="att-tick"><input type="checkbox" aria-label="Select every student" [checked]="allTicked()" [disabled]="!studentRows().length" (change)="toggleAll($any($event.target).checked)" /></th><th>Name</th><th>College</th><th>Batch</th><th>Status · {{ displayDate(mDate()) }}</th><th></th></tr></thead>
+            <thead><tr><th class="att-tick">@if (canBulk()) { <input type="checkbox" aria-label="Select every student" [checked]="allTicked()" [disabled]="!studentRows().length" (change)="toggleAll($any($event.target).checked)" /> }</th><th>Name</th><th>College</th><th>Batch</th><th>Status · {{ displayDate(mDate()) }}</th><th></th></tr></thead>
             <tbody>
               @for (row of shownRows(); track row.u.id) {
                 <tr [class.att-picked]="selected().has(row.u.id)">
-                  <td class="att-tick">@if (row.u.r === 'Student') { <input type="checkbox" [attr.aria-label]="'Select ' + row.u.n" [checked]="selected().has(row.u.id)" (change)="toggleOne(row.u.id, $any($event.target).checked)" /> }</td>
+                  <td class="att-tick">@if (canBulk() && row.u.r === 'Student') { <input type="checkbox" [attr.aria-label]="'Select ' + row.u.n" [checked]="selected().has(row.u.id)" (change)="toggleOne(row.u.id, $any($event.target).checked)" /> }</td>
                   <td><a class="att-name" href="javascript:void(0)" role="button" (click)="openStudent(row.u.id)">{{ row.u.n }}</a><small>{{ row.u.id }}</small></td>
                   <td>{{ row.u.org }}</td>
                   <td>{{ row.u.b }}</td>
@@ -105,7 +106,7 @@
                       @if (row.reported) { <small class="att-muted">student reported {{ row.reported }}</small> }
                     }
                   </td>
-                  <td class="att-act"><button *appCan="'a_attend.create'" type="button" class="att-btn" [class.on]="pop()?.id === row.u.id" (click)="openPop(row)"><i class="bi" [class]="row.ex ? 'bi-pencil-square' : 'bi-person-check'"></i> {{ row.ex ? 'Update' : 'Mark' }}</button></td>
+                  <td class="att-act"><button *appCan="'a_attend_manual.mark'" type="button" class="att-btn" [class.on]="pop()?.id === row.u.id" (click)="openPop(row)"><i class="bi" [class]="row.ex ? 'bi-pencil-square' : 'bi-person-check'"></i> {{ row.ex ? 'Update' : 'Mark' }}</button></td>
                 </tr>
               } @empty {
                 <tr><td colspan="6" class="att-empty">No students to show.</td></tr>

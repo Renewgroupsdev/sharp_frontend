@@ -37,7 +37,7 @@ export class Attendance extends LocalListBase implements OnInit {
   private readonly store = inject(AttendanceService);
   private readonly requestStore = inject(AttendanceRequestsService);
   private readonly users = inject(UsersService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly log = inject(ActivityLogService);
 
@@ -67,9 +67,21 @@ export class Attendance extends LocalListBase implements OnInit {
   override sortActive = 'order';
   override sortDirection: 'asc' | 'desc' = 'desc';
 
-  readonly tab = signal<Tab>(this.auth.hasTab('a_attend.tab.list') || !this.auth.hasTab('a_attend.tab.manual') ? 'list' : 'manual');
-  readonly showListTab = this.auth.hasTab('a_attend.tab.list');
-  readonly showManualTab = this.auth.hasTab('a_attend.tab.manual');
+  // Computed, so a permission change made while the page is open shows or hides the tab at once.
+  readonly showListTab = computed(() => this.auth.hasTab('a_attend.tab.list') && this.auth.hasPart('a_attend_reports'));
+  readonly showManualTab = computed(() => this.auth.hasTab('a_attend.tab.manual') && this.auth.hasPart('a_attend_manual'));
+  /** Bulk marking: ticking students, "Select all" and the bulk bar. */
+  readonly canBulk = computed(() => this.auth.hasActionAccess('a_attend_manual.bulk'));
+  readonly canExport = computed(() => this.auth.hasActionAccess('a_attend_reports.export'));
+  private readonly chosenTab = signal<Tab | null>(this.showListTab() || !this.showManualTab() ? 'list' : 'manual');
+  /** The open tab, moved to one the role still holds if its own was switched off. */
+  readonly tab = computed<Tab>(() => {
+    const want = this.chosenTab() ?? 'list';
+    if (want === 'list' && !this.showListTab() && this.showManualTab()) return 'manual';
+    if (want === 'manual' && !this.showManualTab() && this.showListTab()) return 'list';
+    return want;
+  });
+  setTab(t: Tab): void { this.chosenTab.set(t); }
   /** The day the list tab shows: today, or the day picked from the dashboard calendar. */
   private readonly listDate = signal<string | null>(null);
   private readonly listDay = () => this.listDate() ?? this.requestStore.serverToday();
@@ -97,7 +109,7 @@ export class Attendance extends LocalListBase implements OnInit {
       const requested = this.route.snapshot.queryParamMap.get('kind') === 'requested';
       this.listDate.set(date);
       this.onlyPending.set(!requested);
-      this.tab.set(requested ? 'list' : 'manual');
+      this.setTab(requested ? 'list' : 'manual');
     }
     this.requestStore.loadFromApi().catch(e => this.toast.error('Could not load attendance reports', apiErrorMessage(e)));
     void this.users.refresh();
@@ -139,7 +151,7 @@ export class Attendance extends LocalListBase implements OnInit {
       outcome: rec.status,
       __outcome: `1${rec.status}`,
       __order: `1${rec.iso}`,
-      actions: [{ key: 'update', icon: 'bi-pencil-square', label: 'Update this mark', variant: 'primary' as const, permission: 'a_attend.edit' }],
+      actions: [{ key: 'update', icon: 'bi-pencil-square', label: 'Update this mark', variant: 'primary' as const, permission: 'a_attend_reports.update' }],
     }));
   }
 
@@ -162,8 +174,8 @@ export class Attendance extends LocalListBase implements OnInit {
       __order: `${r.outcome === 'Pending' ? 2 : 1}${r.iso}`,
       // Once a report is marked present or absent its buttons go away.
       actions: r.outcome === 'Pending' ? [
-        { key: 'present', icon: 'bi-person-check-fill', label: 'Mark present', variant: 'primary' as const, permission: 'a_attend.edit' },
-        { key: 'absent', icon: 'bi-person-x-fill', label: 'Mark absent', variant: 'danger' as const, permission: 'a_attend.edit' },
+        { key: 'present', icon: 'bi-person-check-fill', label: 'Mark present', variant: 'primary' as const, permission: 'a_attend_reports.mark' },
+        { key: 'absent', icon: 'bi-person-x-fill', label: 'Mark absent', variant: 'danger' as const, permission: 'a_attend_reports.mark' },
       ] : [],
     }));
   }

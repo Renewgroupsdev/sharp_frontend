@@ -45,9 +45,11 @@ export class SubmissionsPage extends LocalListBase implements OnInit {
   private readonly toast = inject(ToastService);
 
   /** Saving a student's file is for Admin and Super Admin only; others can open files to review. */
-  readonly canManage = computed(() => this.auth.hasActionAccess('a_assess.download'));
+  readonly canManage = computed(() => this.auth.hasActionAccess('a_assess.download') && this.auth.hasActionAccess('a_assess_subs.download'));
   /** Marks and reviews are the mentor's (and OB's) job; Admin and Super Admin can only read them. */
-  readonly canGrade = computed(() => this.auth.hasActionAccess('a_assess.grade'));
+  readonly canGrade = computed(() => this.auth.hasActionAccess('a_assess.grade') && this.auth.hasActionAccess('a_assess_subs.grade'));
+  /** Moving a submission to under review (or back) is a smaller grant than awarding marks. */
+  readonly canReview = computed(() => this.auth.hasActionAccess('a_assess.grade') && this.auth.hasActionAccess('a_assess_subs.review'));
 
   protected readonly noun = 'submissions';
   protected override filterFields = { status: 'status', source: 'assessmentTitle', branch: ['batch'] };
@@ -250,6 +252,7 @@ export class SubmissionsPage extends LocalListBase implements OnInit {
   /** Applies the status chosen with the radio buttons. */
   async saveReview(): Promise<void> {
     const status = this.reviewStatus();
+    if (status === 'under_review' ? !this.canReview() : !this.canGrade()) return;
     if (status === 'under_review') await this.markUnderReview(); else await this.grade(status);
   }
 

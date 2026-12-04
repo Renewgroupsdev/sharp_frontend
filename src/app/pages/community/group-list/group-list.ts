@@ -86,10 +86,10 @@ export class GroupList extends LocalListBase implements OnInit {
 
   private actionsFor(g: CommunityGroup): QuickAction[] {
     const list: QuickAction[] = [{ key: 'view', icon: 'bi-eye', label: 'View', variant: 'primary', permission: 'a_comms.view' }];
-    if (g.source === 'custom' || g.source === 'course') list.push({ key: 'add', icon: 'bi-person-plus', label: 'Add members', variant: 'primary', permission: 'a_comms.create' });
+    if (g.source === 'custom' || g.source === 'course') list.push({ key: 'add', icon: 'bi-person-plus', label: 'Add members', variant: 'primary', permission: 'a_comms_groups.members' });
     if (g.source === 'custom') {
-      list.push({ key: 'edit', icon: 'bi-pencil-square', label: 'Edit', variant: 'primary', permission: 'a_comms.edit' });
-      list.push({ key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger', permission: 'a_comms.delete' });
+      list.push({ key: 'edit', icon: 'bi-pencil-square', label: 'Edit', variant: 'primary', permission: 'a_comms_groups.rename' });
+      list.push({ key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger', permission: 'a_comms_groups.remove' });
     }
     return list;
   }

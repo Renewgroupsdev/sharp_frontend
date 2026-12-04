@@ -16,6 +16,7 @@
   <app-common-filter-card
     searchPlaceholder="Search student, ID, assessment or review"
     [filters]="filters"
+    exportAction="a_assess_subs.export"
     (exportClick)="onExport($event)"
     (searchChange)="onSearch($event)"
     (filtersChange)="onFiltersChange($event)"
@@ -162,8 +163,8 @@
           @if (panelTab() === 'review') {
             <section class="pp-card">
               <h3>Add grade &amp; review</h3>
-              @if (!canGrade()) { <p class="sb-ro"><i class="bi bi-lock-fill"></i> Grading and review are done by the mentor. Admin accounts can read them here.</p> }
-              <div class="sb-grade" [class.ro]="!canGrade()">
+              @if (!canGrade() && !canReview()) { <p class="sb-ro"><i class="bi bi-lock-fill"></i> Grading and review are done by the mentor. Admin accounts can read them here.</p> }
+              <div class="sb-grade" [class.ro]="!canGrade() && !canReview()">
                 <label for="marks">Score <span class="pp-note">(out of {{ item.assessment?.max_marks }})</span></label>
                 <input id="marks" type="number" [disabled]="!canGrade()" min="0" [max]="item.assessment?.max_marks ?? 10000" [ngModel]="marks()" (ngModelChange)="marks.set($event === '' ? null : +$event)" />
                 <label for="feedback">Review</label>
@@ -172,14 +173,14 @@
                 <div class="sb-radios" role="radiogroup" aria-labelledby="review-status-label">
                   @for (o of statusOptions; track o.value) {
                     <label class="sb-radio" [class.on]="reviewStatus() === o.value" [ngClass]="'t-' + o.value">
-                      <input type="radio" name="reviewStatus" [disabled]="!canGrade()" [value]="o.value" [checked]="reviewStatus() === o.value" (change)="reviewStatus.set(o.value)" />
+                      <input type="radio" name="reviewStatus" [disabled]="o.value === 'under_review' ? !canReview() : !canGrade()" [value]="o.value" [checked]="reviewStatus() === o.value" (change)="reviewStatus.set(o.value)" />
                       <span class="sb-dot"></span>
                       <span class="sb-radio-text"><b>{{ o.label }}</b><small>{{ o.hint }}</small></span>
                     </label>
                   }
                 </div>
                 <div class="sb-actions">
-                  <button type="button" class="primary" [disabled]="saving() || !canGrade()" (click)="saveReview()"><i class="bi bi-check2-circle"></i> {{ saving() ? 'Saving…' : 'Update status' }}</button>
+                  <button type="button" class="primary" [disabled]="saving() || (reviewStatus() === 'under_review' ? !canReview() : !canGrade())" (click)="saveReview()"><i class="bi bi-check2-circle"></i> {{ saving() ? 'Saving…' : 'Update status' }}</button>
                 </div>
               </div>
             </section>

@@ -1,4 +1,5 @@
 import { Component, Input, OnInit, computed, inject } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { AssessmentViewService } from '../../../shared/common-services/assessment-view.service';
 import { AssessmentsService } from '../../../shared/common-services/assessments.service';
@@ -8,7 +9,6 @@ import { CommonFilterCard } from '../../../shared/components/common-filter-card/
 import { CommonTableCard } from '../../../shared/components/common-table-card/common-table-card';
 import { LocalListBase } from '../../../shared/components/local-list-base';
 import { HeaderActionsDirective } from '../../../shared/directives/header-actions.directive';
-import { CanActionDirective } from '../../../shared/directives/can-action.directive';
 import { ASSESS_STATUSES, ASSESS_TYPES, AssessType, usesQuestions } from '../../../shared/models/assessment.model';
 import { RibbonItem, TableColumn, TableRow } from '../../../shared/models/common-components.model';
 import { AssessmentForm } from '../assessment-form/assessment-form';
@@ -17,7 +17,7 @@ import { AssessmentForm } from '../assessment-form/assessment-form';
 @Component({
   selector: 'app-assessment-list',
   standalone: true,
-  imports: [CountRibbon, CommonFilterCard, CommonTableCard, CanActionDirective, HeaderActionsDirective],
+  imports: [CountRibbon, CommonFilterCard, CommonTableCard, HeaderActionsDirective],
   templateUrl: './assessment-list.html',
   styleUrls: ['../../../shared/styles/erp-page.scss'],
 })
@@ -25,6 +25,14 @@ export class AssessmentList extends LocalListBase implements OnInit {
   private readonly store = inject(AssessmentsService);
   private readonly toast = inject(ToastService);
   private readonly viewer = inject(AssessmentViewService);
+  private readonly auth = inject(AuthService);
+
+  private static readonly PART: Record<AssessType, string> = { Assignment: 'a_assess_assignment', Assessment: 'a_assess_assessment', Quiz: 'a_assess_quiz' };
+
+  /** A change needs both the module action (a_assess.edit) and the part action of that kind (a_assess_quiz.edit). */
+  canDo(type: AssessType, verb: 'create' | 'edit' | 'delete'): boolean {
+    return this.auth.hasActionAccess(`a_assess.${verb}`) && this.auth.hasActionAccess(`${AssessmentList.PART[type]}.${verb}`);
+  }
 
   /** One type pins the list to it and enables its create button; unset lists everything, filterable by type. */
   @Input() type?: AssessType;
@@ -104,8 +112,8 @@ export class AssessmentList extends LocalListBase implements OnInit {
         status: a.status,
         actions: [
           { key: 'view', icon: 'bi-eye', label: 'View', variant: 'primary', permission: 'a_assess.view' },
-          { key: 'edit', icon: 'bi-pencil-square', label: 'Edit', variant: 'primary', permission: 'a_assess.edit' },
-          { key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger', permission: 'a_assess.delete' },
+          ...(this.canDo(a.type, 'edit') ? [{ key: 'edit', icon: 'bi-pencil-square', label: 'Edit', variant: 'primary' as const, permission: 'a_assess.edit' }] : []),
+          ...(this.canDo(a.type, 'delete') ? [{ key: 'delete', icon: 'bi-trash3-fill', label: 'Delete', variant: 'danger' as const, permission: 'a_assess.delete' }] : []),
         ],
       };
     });
@@ -124,7 +132,7 @@ export class AssessmentList extends LocalListBase implements OnInit {
     const id = String(e.row['id']);
     if (e.action === 'view') {
       const item = this.store.get(id);
-      if (item) this.viewer.openStaff(item).subscribe(r => { if (r === 'edit') this.openEdit(id); });
+      if (item) this.viewer.openStaff(item).subscribe(r => { if (r === 'edit' && this.canDo(item.type, 'edit')) this.openEdit(id); });
     } else if (e.action === 'edit') {
       this.openEdit(id);
     } else if (e.action === 'delete') {

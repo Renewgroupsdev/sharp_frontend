@@ -2,77 +2,201 @@
   <div class="page-header">
     <div>
       <h2 class="page-title"><i class="bi bi-gear"></i> Settings</h2>
-      <p class="page-subtitle">Manage appearance, live updates and local data.</p>
+      <p class="page-subtitle">Manage appearance, notifications, live updates and local data.</p>
     </div>
   </div>
 
   <div class="layout">
     <nav class="side" aria-label="Settings sections">
-      <button type="button" [class.active]="tab() === 'appearance'" (click)="openTab('appearance')"><i class="bi bi-palette"></i><span>Appearance</span></button>
-      @if (auth.role() === 'Super Admin') {
-        <button type="button" [class.active]="tab() === 'live'" (click)="openTab('live')"><i class="bi bi-broadcast"></i><span>Live updates</span></button>
+      @for (n of navItems(); track n.key) {
+        <button type="button" [class.active]="tab() === n.key" [attr.aria-current]="tab() === n.key ? 'page' : null" (click)="openTab(n.key)">
+          <span class="ico"><i class="bi" [class]="n.icon"></i></span>
+          <span class="txt"><b>{{ n.label }}</b><small>{{ n.desc }}</small></span>
+        </button>
       }
-      <button type="button" [class.active]="tab() === 'data'" (click)="openTab('data')"><i class="bi bi-hdd"></i><span>Data &amp; about</span></button>
     </nav>
 
     <div class="content">
-      @if (tab() === 'appearance') {
-        <div class="panel">
-          <header><h3>Appearance</h3><p>Choose how SHARP looks on this device.</p></header>
-          <div class="row">
-            <div class="info"><b>Theme</b><span>Light or dark interface.</span></div>
-            <div class="segment">
-              @for (t of themes; track t.value) {
-                <button type="button" [class.active]="nav.theme() === t.value" (click)="nav.setTheme(t.value)">{{ t.label }}</button>
-              }
+      @if (tab() === 'appearance' && can('appearance')) {
+        @if (sees('a_settings_theme')) {
+          <div class="panel">
+            <header>
+              <span class="ico"><i class="bi bi-palette"></i></span>
+              <div><h3>Theme &amp; colour</h3><p>Choose how SHARP looks on this device.{{ canMode && canColor ? '' : ' Some options are turned off for your role.' }}</p></div>
+            </header>
+            <div class="row">
+              <div class="info"><b>Theme</b><span>Light or dark interface.</span></div>
+              <div class="segment" [class.locked]="!canMode">
+                @for (t of themes; track t.value) {
+                  <button type="button" [disabled]="!canMode" [class.active]="nav.theme() === t.value" (click)="nav.setTheme(t.value)">{{ t.label }}</button>
+                }
+              </div>
+            </div>
+            <div class="row">
+              <div class="info"><b>Primary colour</b><span>Used for buttons, links and highlights.</span></div>
+              <div class="swatches" [class.locked]="!canColor">
+                @for (c of colors; track c.value) {
+                  <button type="button" class="swatch" [disabled]="!canColor" [class.active]="nav.primaryColor() === c.value" [style.background]="c.hex" [attr.aria-label]="c.value" (click)="nav.setPrimaryColor(c.value)"></button>
+                }
+                <input type="color" class="picker" [disabled]="!canColor" [value]="nav.primaryHex()" aria-label="Custom colour" (input)="customColor($event)" />
+              </div>
             </div>
           </div>
-          <div class="row">
-            <div class="info"><b>Primary colour</b><span>Used for buttons, links and highlights.</span></div>
-            <div class="swatches">
-              @for (c of colors; track c.value) {
-                <button type="button" class="swatch" [class.active]="nav.primaryColor() === c.value" [style.background]="c.hex" [attr.aria-label]="c.value" (click)="nav.setPrimaryColor(c.value)"></button>
-              }
-              <input type="color" class="picker" [value]="nav.primaryHex()" aria-label="Custom colour" (input)="customColor($event)" />
+        }
+
+        @if (canBrand) {
+          <div class="panel">
+            <header>
+              <span class="ico"><i class="bi bi-image"></i></span>
+              <div><h3>Logo &amp; favicon</h3><p>The logo shows in the top bar for everyone. The favicon is the small icon on the browser tab. Both apply to the whole system.</p></div>
+            </header>
+
+            <div class="brand-grid">
+              <div class="brand-card">
+                <div class="b-head"><b>Logo</b><small>PNG, JPG or WebP · up to 500 KB · wide images work best</small></div>
+                <div class="b-thumb logo"><img [src]="previewLogo()" alt="Logo preview" /></div>
+                <div class="b-actions">
+                  <label class="ghost-btn" [class.disabled]="!canLogo"><i class="bi bi-upload"></i> {{ logoChange().kind === 'set' || branding.hasCustomLogo() ? 'Replace' : 'Upload' }}<input type="file" hidden [disabled]="!canLogo" accept="image/png,image/jpeg,image/webp" (change)="pickFile('logo', $event)" /></label>
+                  @if (logoChange().kind === 'set' || (logoChange().kind === 'keep' && branding.hasCustomLogo())) {
+                    <button type="button" class="ghost-btn" [disabled]="!canLogo" (click)="resetBrand('logo')"><i class="bi bi-arrow-counterclockwise"></i> Use default</button>
+                  }
+                </div>
+              </div>
+
+              <div class="brand-card">
+                <div class="b-head"><b>Favicon</b><small>PNG, ICO or WebP · up to 100 KB · square, at least 64×64</small></div>
+                <div class="b-thumb fav"><img [src]="previewFavicon()" alt="Favicon preview" /></div>
+                <div class="b-actions">
+                  <label class="ghost-btn" [class.disabled]="!canFavicon"><i class="bi bi-upload"></i> {{ faviconChange().kind === 'set' || branding.hasCustomFavicon() ? 'Replace' : 'Upload' }}<input type="file" hidden [disabled]="!canFavicon" accept="image/png,image/x-icon,image/vnd.microsoft.icon,.ico,image/webp" (change)="pickFile('favicon', $event)" /></label>
+                  @if (faviconChange().kind === 'set' || (faviconChange().kind === 'keep' && branding.hasCustomFavicon())) {
+                    <button type="button" class="ghost-btn" [disabled]="!canFavicon" (click)="resetBrand('favicon')"><i class="bi bi-arrow-counterclockwise"></i> Use default</button>
+                  }
+                </div>
+              </div>
             </div>
+
+            <div class="brand-preview">
+              <div class="bp-title"><b>How it appears</b><small>{{ brandDirty() ? 'Preview of your changes. Not saved yet.' : 'What the system shows now.' }}</small></div>
+
+              <div class="win" role="img" aria-label="Preview of the browser tab and the SHARP top bar with the chosen favicon and logo">
+                <div class="win-tabs">
+                  <span class="win-dots"><i></i><i></i><i></i></span>
+                  <span class="win-tab"><img [src]="previewFavicon()" alt="" width="16" height="16" /><em>Sharp Learning Panel</em><i class="bi bi-x"></i></span>
+                  <span class="win-tab ghost"><i class="bi bi-plus"></i></span>
+                </div>
+                <div class="win-url"><i class="bi bi-lock-fill"></i> yoursite.com/app/dashboard</div>
+                <div class="win-app">
+                  <div class="app-top">
+                    <span class="menu"><i class="bi bi-list"></i></span>
+                    <img class="app-logo" [src]="previewLogo()" alt="" />
+                    <span class="grow"></span>
+                    <span class="bell"><i class="bi bi-bell"></i></span>
+                    <span class="me"></span>
+                  </div>
+                  <div class="app-body">
+                    <div class="app-side"><i></i><i></i><i></i><i></i></div>
+                    <div class="app-main"><i class="h"></i><i></i><i class="s"></i><div class="cards"><i></i><i></i><i></i></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fav-sizes">
+                <span><img [src]="previewFavicon()" alt="" width="16" height="16" /><small>Browser tab</small></span>
+                <span><img [src]="previewFavicon()" alt="" width="32" height="32" /><small>Bookmark</small></span>
+                <span class="tile"><img [src]="previewFavicon()" alt="" width="40" height="40" /><small>Home screen</small></span>
+              </div>
+            </div>
+
+            <footer>
+              <button type="button" class="ghost-btn" [disabled]="!brandDirty() || brandSaving()" (click)="discardBrand()">Discard</button>
+              <button type="button" class="save-btn" [disabled]="!brandDirty() || brandSaving()" (click)="saveBrand()"><i class="bi bi-check2"></i> {{ brandSaving() ? 'Saving…' : 'Save logo & favicon' }}</button>
+            </footer>
+          </div>
+        }
+      }
+
+      @if (tab() === 'notifications' && can('notifications') && sees('a_settings_popup')) {
+        <div class="panel">
+          <header>
+            <span class="ico"><i class="bi bi-bell"></i></span>
+            <div><h3>Desktop popup settings</h3><p>Chat messages and notifications as a browser popup, even when SHARP is closed.</p></div>
+          </header>
+
+          @if (canPopupAll) {
+            <div class="row">
+              <div class="info">
+                <b>For everyone <em class="pill" [class.ok]="push.enabled()" [class.off]="!push.enabled()">{{ push.enabled() ? 'On' : 'Off' }}</em></b>
+                <span>{{ push.enabled() ? 'Every login is asked to allow desktop popups when SHARP loads.' : 'Turn on to ask every login to allow desktop popups.' }}</span>
+              </div>
+              <button type="button" role="switch" class="switch" [class.on]="push.enabled()" [attr.aria-checked]="push.enabled()" aria-label="Desktop popups for everyone" [disabled]="push.busy()" (click)="togglePushForAll()"><i></i></button>
+            </div>
+          }
+
+          <div class="row">
+            <div class="info">
+              <b>This browser <em class="pill" [class]="browser().tone">{{ browser().label }}</em></b>
+              <span>{{ browser().help }}</span>
+            </div>
+            <button type="button" role="switch" class="switch" [class.on]="push.subscribed() && browser().canToggle" [attr.aria-checked]="push.subscribed() && browser().canToggle" aria-label="Desktop popups on this browser" [disabled]="push.busy() || !browser().canToggle || !canPopupBrowser" [attr.title]="canPopupBrowser ? null : 'Your role cannot change this'" (click)="togglePush()"><i></i></button>
           </div>
         </div>
 
         <div class="panel">
-          <header><h3>Desktop notifications</h3><p>Chat messages and notifications as a browser pop-up, even when SHARP is closed.</p></header>
-          @if (auth.role() === 'Super Admin' || auth.role() === 'Admin') {
-            <div class="row">
-              <div class="info">
-                <b>For everyone</b>
-                <span>{{ push.enabled() ? 'On. Every login is asked to allow notifications when SHARP loads.' : 'Off. Turn on to ask every login to allow desktop notifications.' }}</span>
+          <header>
+            <span class="ico"><i class="bi bi-window-stack"></i></span>
+            <div><h3>How it looks</h3><p>Examples of what you will see. The wording changes with the message.</p></div>
+          </header>
+
+          <div class="demos">
+            <figure class="demo">
+              <figcaption><b>Desktop pop-up</b><small>When SHARP is not the window you are looking at</small></figcaption>
+              <div class="screen">
+                <div class="os-note" role="img" aria-label="Example desktop notification: Priya R in Batch 12 chat, Can you share today's notes?">
+                  <div class="os-top"><img src="assets/sharp-logo.svg" alt="" width="16" height="16" /><span>SHARP</span><em>now</em></div>
+                  <div class="os-main">
+                    <b>Priya R · Batch 12 chat</b>
+                    <span>Can you share today's session notes?</span>
+                  </div>
+                </div>
+                <div class="os-note second" aria-hidden="true">
+                  <div class="os-top"><img src="assets/sharp-logo.svg" alt="" width="16" height="16" /><span>SHARP</span><em>2 min ago</em></div>
+                  <div class="os-main">
+                    <b>Certificate issued</b>
+                    <span>Your Communication Skills certificate is ready.</span>
+                  </div>
+                </div>
               </div>
-              <button type="button" class="ghost-btn" [disabled]="push.busy()" (click)="togglePushForAll()"><i class="bi" [class.bi-toggle-on]="push.enabled()" [class.bi-toggle-off]="!push.enabled()"></i> {{ push.enabled() ? 'Turn off' : 'Turn on' }}</button>
-            </div>
-          }
-          <div class="row">
-            <div class="info">
-              <b>This browser</b>
-              <span>
-                @if (!push.enabled()) { Not offered yet. An administrator has to turn on desktop notifications first. }
-                @else if (!push.supported) { Not supported here. On iPhone and iPad, add SHARP to the Home Screen first. }
-                @else if (push.permission() === 'denied') { Blocked. Allow notifications for this site in the browser address bar, then reload. }
-                @else if (push.subscribed()) { On. Clicking a notification opens that chat or page. }
-                @else { Off. Turn on to get alerts on this device. }
-              </span>
-            </div>
-            @if (push.enabled() && push.supported && push.permission() !== 'denied') {
-              <button type="button" class="ghost-btn" [disabled]="push.busy()" (click)="togglePush()"><i class="bi" [class.bi-bell-slash]="push.subscribed()" [class.bi-bell]="!push.subscribed()"></i> {{ push.subscribed() ? 'Turn off' : 'Turn on' }}</button>
-            }
+            </figure>
+
+            <figure class="demo">
+              <figcaption><b>In the app</b><small>When SHARP is the window you are looking at</small></figcaption>
+              <div class="screen app">
+                <div class="topbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="bell"><i class="bi bi-bell-fill"></i><em>2</em></span></div>
+                <div class="toast-demo" role="img" aria-label="Example in-app notification">
+                  <span class="t-ico"><i class="bi bi-chat-dots-fill"></i></span>
+                  <div><b>New message in Batch 12 chat</b><span>Priya R: Can you share today's session notes?</span></div>
+                </div>
+              </div>
+            </figure>
           </div>
+
+          <ul class="notes">
+            <li><i class="bi bi-cursor"></i> Click a pop-up to open that chat or page.</li>
+            <li><i class="bi bi-chat-square-text"></i> The same chat replaces its earlier pop-up instead of stacking.</li>
+            <li><i class="bi bi-eye-slash"></i> No pop-up appears while SHARP is the window you are using; you see it inside the app.</li>
+          </ul>
         </div>
       }
 
-      @if (tab() === 'live' && auth.role() === 'Super Admin') {
+      @if (tab() === 'live' && can('live')) {
         @if (live(); as l) {
           <div class="panel">
             <header>
-              <h3>Live updates</h3>
-              <p>How notifications and chat reach open screens. The choice is saved in this server's database and applies to local and live alike, so save it on each server once.</p>
+              <span class="ico"><i class="bi bi-broadcast"></i></span>
+              <div>
+                <h3>Live updates</h3>
+                <p>How notifications and chat reach open screens. The choice is saved in this server's database and applies to local and live alike, so save it on each server once.</p>
+              </div>
             </header>
 
             <div class="providers" role="radiogroup" aria-label="Live update provider">
@@ -82,7 +206,7 @@
                   <span class="t"><b>Laravel Reverb</b><small>Self-hosted WebSocket server</small></span>
                   <i class="bi tick" [class.bi-check-circle-fill]="l.provider === 'reverb'" [class.bi-circle]="l.provider !== 'reverb'"></i>
                 </button>
-                }
+              }
               <button type="button" role="radio" class="prov" [class.active]="l.provider === 'firebase'" [attr.aria-checked]="l.provider === 'firebase'" (click)="setProvider('firebase')">
                 <i class="bi bi-fire"></i>
                 <span class="t"><b>Firebase</b><small>Realtime Database, managed by Google</small></span>
@@ -124,13 +248,16 @@
             </footer>
           </div>
         } @else {
-          <div class="panel"><p class="hint">Loading live update settings…</p></div>
+          <div class="panel"><p class="hint pad">Loading live update settings…</p></div>
         }
       }
 
-      @if (tab() === 'data') {
+      @if (tab() === 'data' && can('data')) {
         <div class="panel">
-          <header><h3>Local data</h3><p>Data cached in this browser.</p></header>
+          <header>
+            <span class="ico"><i class="bi bi-hdd"></i></span>
+            <div><h3>Local data</h3><p>Data cached in this browser.</p></div>
+          </header>
           <div class="row">
             <div class="info"><b>Clear local data</b><span>Removes cached data and saved preferences from this browser. Records, permissions and logs on the server are not changed.</span></div>
             <button type="button" class="ghost-btn danger" (click)="clearLocalData()"><i class="bi bi-arrow-counterclockwise"></i> Clear</button>
@@ -138,7 +265,10 @@
         </div>
 
         <div class="panel">
-          <header><h3>About</h3></header>
+          <header>
+            <span class="ico"><i class="bi bi-info-circle"></i></span>
+            <div><h3>About</h3><p>This installation and your sign-in.</p></div>
+          </header>
           <div class="row"><div class="info"><b>SHARP</b><span>v0.9 prototype · TNCCI</span></div></div>
           <div class="row"><div class="info"><b>Signed in as</b><span>{{ auth.actor().n }} ({{ auth.role() }})</span></div></div>
         </div>

@@ -32,7 +32,7 @@ const categoryOf = (g: CommunityGroup): Exclude<ChatTab, 'all'> => (g.source ===
 })
 export class ChatDock implements OnInit, OnDestroy {
   private readonly store = inject(CommunityService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly realtime = inject(RealtimeService);
   private readonly toast = inject(ToastService);
   private readonly users = inject(UsersService);
@@ -58,8 +58,8 @@ export class ChatDock implements OnInit, OnDestroy {
   });
   /** Add members / Edit of the open group, shown in the drawer. */
   protected readonly panel = signal<'add' | 'edit' | null>(null);
-  protected readonly canAdd = computed(() => { const g = this.active(); return !!g && (g.source === 'custom' || g.source === 'course') && this.auth.can('a_comms', 'c'); });
-  protected readonly canEdit = computed(() => { const g = this.active(); return !!g && g.source === 'custom' && this.auth.can('a_comms', 'u'); });
+  protected readonly canAdd = computed(() => { const g = this.active(); return !!g && (g.source === 'custom' || g.source === 'course') && this.auth.hasActionAccess('a_comms_groups.members'); });
+  protected readonly canEdit = computed(() => { const g = this.active(); return !!g && g.source === 'custom' && this.auth.hasActionAccess('a_comms_groups.rename'); });
   protected readonly picking = signal(false);
   protected readonly starting = signal(false);
   protected readonly search = signal('');

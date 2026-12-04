@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, inject } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { FormsModule } from '@angular/forms';
 import { CommonFilterState, ExportFormat, FilterOption } from '../../models/common-components.model';
 
@@ -14,6 +15,10 @@ export class CommonFilterCard {
   @Input() searchPlaceholder = 'Search...';
   @Input() filters: FilterOption[] = [];
   @Input() showExport = true;
+  /** Permission action (e.g. `a_enroll_list.export`) the signed-in role must hold to see the Export button; empty = no check. */
+  @Input() exportAction = '';
+  protected readonly auth = inject(AuthService);
+  protected get canExport(): boolean { return this.showExport && (!this.exportAction || this.auth.hasActionAccess(this.exportAction)); }
   @Output() searchChange = new EventEmitter<string>();
   @Output() filtersChange = new EventEmitter<CommonFilterState>();
   @Output() filterClick = new EventEmitter<string>();
@@ -44,8 +49,21 @@ export class CommonFilterCard {
     }
 
     this.openFilterKey = key;
+    this.menuSearch = '';
     this.draftValues = this.cloneState(this.filterValues);
     this.filterClick.emit(key);
+  }
+
+  /** Text typed into the open menu's search box. */
+  menuSearch = '';
+  /** Long lists (more than this many options) get a search box. */
+  readonly searchableFrom = 8;
+
+  /** The options of a menu that match what was typed in its search box. */
+  visibleOptions(filter: FilterOption): string[] {
+    const q = this.menuSearch.trim().toLowerCase();
+    const all = filter.options ?? [];
+    return q ? all.filter(o => o.toLowerCase().includes(q)) : all;
   }
 
   isOpen(key: string): boolean {

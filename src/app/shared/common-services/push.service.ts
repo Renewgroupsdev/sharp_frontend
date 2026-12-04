@@ -93,6 +93,7 @@ export class PushService {
 
   /** Turns desktop notifications on for this browser. Returns an error message, or null when it worked. */
   async enable(): Promise<string | null> {
+    // (The automatic prompt after sign-in is not tied to the Settings permission: it only follows the master switch.)
     this.setOptedOut(false);
 
     return this.subscribe();

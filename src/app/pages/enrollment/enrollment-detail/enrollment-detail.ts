@@ -29,7 +29,10 @@ export class EnrollmentDetailPage implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly log = inject(ActivityLogService);
 
-  readonly canEdit = inject(AuthService).can('a_enroll', 'u');
+  private readonly auth = inject(AuthService);
+  readonly canExport = this.auth.hasActionAccess('a_enroll_detail.export');
+  readonly canGenerate = this.auth.hasActionAccess('a_enroll_detail.generate');
+  readonly canDecide = this.auth.hasActionAccess('a_enroll_detail.decide');
   readonly detail = signal<EnrollmentDetail | null>(null);
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);

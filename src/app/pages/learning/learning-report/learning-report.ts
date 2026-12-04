@@ -18,7 +18,7 @@ export class LearningReport implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<LearningReport, boolean>);
   private readonly data = inject<{ id: string }>(MAT_DIALOG_DATA);
   private readonly store = inject(LearningService);
-  readonly canEdit = inject(AuthService).can('a_learn', 'u');
+  readonly canEdit = inject(AuthService).hasActionAccess('a_learn_records.update');
 
   readonly record = this.store.get(this.data.id);
   readonly modules = signal<ModuleProgress[]>([]);

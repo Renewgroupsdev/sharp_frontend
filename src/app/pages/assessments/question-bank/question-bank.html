@@ -1,6 +1,6 @@
 <div class="purchase-page container-fluid px-0">
   <ng-template appHeaderActions>
-    <button *appCan="'a_assess.create'" type="button" class="add-lead-btn" (click)="add()"><i class="bi bi-plus-lg"></i> Add question</button>
+    @if (canDo('create')) { <button type="button" class="add-lead-btn" (click)="add()"><i class="bi bi-plus-lg"></i> Add question</button> }
   </ng-template>
 
   <app-common-filter-card

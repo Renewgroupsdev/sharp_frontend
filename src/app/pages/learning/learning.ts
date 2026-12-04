@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
+import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { ActivityLogService } from '../../shared/common-services/activity-log.service';
 import { CoursesService } from '../../shared/common-services/courses.service';
@@ -13,7 +14,7 @@ import { CommonFilterCard } from '../../shared/components/common-filter-card/com
 import { CommonTableCard } from '../../shared/components/common-table-card/common-table-card';
 import { LocalListBase } from '../../shared/components/local-list-base';
 import { CanActionDirective } from '../../shared/directives/can-action.directive';
-import { DetailCardData, ExportFormat, FilterOption, TableColumn, TableRow } from '../../shared/models/common-components.model';
+import { RibbonItem,ExportFormat, FilterOption, TableColumn, TableRow } from '../../shared/models/common-components.model';
 import { PROGRESS_BUCKETS, bucketOf } from '../../shared/models/learning.model';
 import { LearningForm } from './learning-form/learning-form';
 import { LearningReport } from './learning-report/learning-report';
@@ -27,6 +28,7 @@ import { LearningReport } from './learning-report/learning-report';
   styleUrls: ['../../shared/styles/erp-page.scss'],
 })
 export class Learning extends LocalListBase implements OnInit {
+  protected readonly auth = inject(AuthService);
   private readonly store = inject(LearningService);
   private readonly courses = inject(CoursesService);
   private readonly users = inject(UsersService);
@@ -70,12 +72,12 @@ export class Learning extends LocalListBase implements OnInit {
     ];
   }
 
-  readonly stats = computed<DetailCardData[]>(() => {
+  readonly stats = computed<RibbonItem[]>(() => {
     const all = this.store.items();
     return [
       { label: 'Learning records', value: all.length, icon: 'bi-collection-play', iconVariant: 'blue' },
       { label: 'Average progress', value: all.length ? `${Math.round(all.reduce((a, x) => a + x.progress, 0) / all.length)}%` : '—', icon: 'bi-graph-up-arrow', iconVariant: 'green' },
-      { label: 'Completed', value: all.filter(x => x.status === 'Completed').length, icon: 'bi-check-circle-fill', iconVariant: 'purple' },
+      { label: 'Completed', value: all.filter(x => x.status === 'Completed').length, icon: 'bi-check-circle-fill', iconVariant: 'purple', filter: { key: 'status', value: 'Completed (100%)' } },
       { label: 'In progress', value: all.filter(x => x.status === 'In progress').length, icon: 'bi-hourglass-split', iconVariant: 'orange' },
     ];
   });
@@ -100,9 +102,9 @@ export class Learning extends LocalListBase implements OnInit {
         __progress: r.progress,
         status: r.status,
         actions: [
-          { key: 'report', icon: 'bi-bar-chart-line-fill', label: 'Progress report', permission: 'a_learn.view' },
-          { key: 'edit', icon: 'bi-pencil-square', label: 'Edit progress', variant: 'primary' as const, permission: 'a_learn.edit' },
-          { key: 'reset', icon: 'bi-arrow-counterclockwise', label: 'Reset progress', variant: 'danger' as const, permission: 'a_learn.delete' },
+          { key: 'report', icon: 'bi-bar-chart-line-fill', label: 'Progress report', permission: 'a_learn_report.view' },
+          { key: 'edit', icon: 'bi-pencil-square', label: 'Edit progress', variant: 'primary' as const, permission: 'a_learn_records.update' },
+          { key: 'reset', icon: 'bi-arrow-counterclockwise', label: 'Reset progress', variant: 'danger' as const, permission: 'a_learn_records.reset' },
         ],
       };
     });

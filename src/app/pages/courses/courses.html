@@ -6,9 +6,9 @@
     </div>
     <div class="header-actions">
       @if (tab() === 'categories') {
-        <button *appCan="'a_courses.create'" type="button" class="add-lead-btn" (click)="addCategory()"><i class="bi bi-plus-lg"></i> Add category</button>
+        <button *appCan="'a_courses_categories.create'" type="button" class="add-lead-btn" (click)="addCategory()"><i class="bi bi-plus-lg"></i> Add category</button>
       } @else if (tab() === 'courses') {
-        <button *appCan="'a_courses.create'" type="button" class="add-lead-btn" (click)="addCourse()"><i class="bi bi-plus-lg"></i> Add course</button>
+        <button *appCan="'a_courses_list.create'" type="button" class="add-lead-btn" (click)="addCourse()"><i class="bi bi-plus-lg"></i> Add course</button>
       }
     </div>
   </div>
@@ -34,6 +34,7 @@
     [searchPlaceholder]="searchPlaceholder"
     [filters]="filters"
     [showExport]="tab() === 'courses'"
+    exportAction="a_courses_list.export"
     (exportClick)="onExport($event)"
     (searchChange)="onSearch($event)"
     (filtersChange)="onFiltersChange($event)"

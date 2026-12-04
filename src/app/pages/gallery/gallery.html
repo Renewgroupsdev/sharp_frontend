@@ -5,7 +5,7 @@
       <p class="page-subtitle">Photos and videos from SHARP events.</p>
     </div>
     <div class="header-actions">
-      <button *appCan="'a_gallery.create'" type="button" class="add-lead-btn" (click)="openAdd()"><i class="bi bi-plus-lg"></i> Add photos / videos</button>
+      <button *appCan="'a_gallery_media.upload'" type="button" class="add-lead-btn" (click)="openAdd()"><i class="bi bi-plus-lg"></i> Add photos / videos</button>
     </div>
   </div>
 
@@ -55,8 +55,9 @@
 
             <div class="gl-event-actions">
 
+              @if (group.canManage) {
               <button
-                *appCan="'a_gallery.create'"
+                *appCan="'a_gallery_albums.addto'"
                 type="button"
                 class="gl-add-event-btn"
                 (click)="openAddToEvent(group)">
@@ -65,13 +66,16 @@
               </button>
 
               <button
-                *appCan="'a_gallery.delete'"
+                *appCan="'a_gallery_albums.remove'"
                 type="button"
                 class="gl-delete-event-btn"
                 (click)="removeEvent(group)">
                 <i class="bi bi-trash3"></i>
                 Delete event
               </button>
+              } @else {
+                <span class="gl-readonly" title="Created by someone else. You can view it but not change it."><i class="bi bi-eye"></i> View only</span>
+              }
 
             </div>
 
@@ -115,8 +119,9 @@
 
                   <div class="gl-media-actions">
 
+                    @if (i.can_manage) {
                     <button
-                      *appCan="'a_gallery.edit'"
+                      *appCan="'a_gallery_media.details'"
                       type="button"
                       title="Edit"
                       (click)="openEdit(i)">
@@ -124,13 +129,14 @@
                     </button>
 
                     <button
-                      *appCan="'a_gallery.delete'"
+                      *appCan="'a_gallery_media.remove'"
                       type="button"
                       title="Delete"
                       class="delete"
                       (click)="remove(i)">
                       <i class="bi bi-trash3"></i>
                     </button>
+                    }
 
                   </div>
                 </div>
@@ -166,8 +172,8 @@
             <small>@if (i.event) { {{ i.event }} · } {{ day(i.event_date) || 'No date' }}</small>
           </div>
           <div class="gl-acts">
-            <span *appCan="'a_gallery.edit'"><button type="button" class="gl-btn" (click)="openEdit(i)"><i class="bi bi-pencil"></i> Edit</button></span>
-            <span *appCan="'a_gallery.delete'"><button type="button" class="gl-btn danger" (click)="remove(i)"><i class="bi bi-trash3"></i> Delete</button></span>
+            <span *appCan="'a_gallery_media.details'"><button type="button" class="gl-btn" (click)="openEdit(i)"><i class="bi bi-pencil"></i> Edit</button></span>
+            <span *appCan="'a_gallery_media.remove'"><button type="button" class="gl-btn danger" (click)="remove(i)"><i class="bi bi-trash3"></i> Delete</button></span>
           </div>
         </article>
       } @empty {

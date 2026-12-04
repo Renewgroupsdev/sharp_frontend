@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { BrandingService } from '../shared/common-services/branding.service';
 
 /** Username / password sign-in for every role, checked against the SHARP backend API. */
 @Component({
@@ -14,6 +15,7 @@ import { AuthService } from '../core/auth/auth.service';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly branding = inject(BrandingService);
 
   protected readonly changed = inject(ActivatedRoute).snapshot.queryParamMap.get('changed') === '1';
   protected username = '';

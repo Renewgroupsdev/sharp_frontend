@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { Institute } from '../../../core/data/models';
 import { InstitutesService } from '../../../shared/common-services/institutes.service';
 import { ToastService } from '../../../shared/common-services/toast.service';
+import { cityOptions } from '../../../shared/data/tn-cities';
 import { InstituteInput } from '../../../shared/models/institute.model';
 
 const PHONE_PATTERN = /^[+\d][\d\s\-]{6,17}$/;
@@ -21,6 +22,8 @@ export class InstituteForm {
   private readonly data = inject<{ instituteId?: string }>(MAT_DIALOG_DATA);
   private readonly store = inject(InstitutesService);
   private readonly toast = inject(ToastService);
+  /** Suggestions for the City box: every Tamil Nadu city, plus any other city already saved. */
+  protected readonly cities = cityOptions(this.store.items().map(o => o.city));
 
   readonly existing = this.data.instituteId ? this.store.get(this.data.instituteId) : undefined;
   readonly isEdit = !!this.existing;

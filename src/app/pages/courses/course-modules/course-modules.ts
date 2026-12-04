@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ActivityLogService } from '../../../shared/common-services/activity-log.service';
 import { CoursesService } from '../../../shared/common-services/courses.service';
 import { ToastService } from '../../../shared/common-services/toast.service';
@@ -21,7 +22,15 @@ export class CourseModules {
   private readonly log = inject(ActivityLogService);
 
   readonly courseId = input.required<string>();
+  private readonly auth = inject(AuthService);
   readonly readonly = input(false);
+  private can(verb: string): boolean { return !this.readonly() && this.auth.hasActionAccess('a_courses_modules.' + verb); }
+  readonly canAddModule = computed(() => this.can('add_module'));
+  readonly canEditModule = computed(() => this.can('edit_module'));
+  readonly canDeleteModule = computed(() => this.can('delete_module'));
+  readonly canAddLesson = computed(() => this.can('add_lesson'));
+  readonly canEditLesson = computed(() => this.can('edit_lesson'));
+  readonly canDeleteLesson = computed(() => this.can('delete_lesson'));
   readonly course = computed(() => this.store.items().find(c => c.id === this.courseId()));
   readonly icon = HOST_ICON;
   readonly hostLabel = hostLabel;

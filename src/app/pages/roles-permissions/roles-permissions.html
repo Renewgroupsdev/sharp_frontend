@@ -2,9 +2,10 @@
   <div class="page-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between">
     <div>
       <h2 class="page-title"><i class="bi bi-shield-lock"></i> Roles &amp; Permissions</h2>
-      <p class="page-subtitle">Pick a role, then switch on the modules, sub-modules, tabs and actions it may use.</p>
+      <p class="page-subtitle">Pick a module, then choose which roles may open each part and use each tab and action.</p>
     </div>
     <div class="header-actions">
+      @if (dirty()) { <em class="rp-dirty">Unsaved changes</em> }
       <button type="button" class="ghost-btn" (click)="reset()"><i class="bi bi-arrow-counterclockwise"></i> Reset to defaults</button>
       <button type="button" class="add-lead-btn" [disabled]="!dirty() || saving()" (click)="save()"><i class="bi bi-floppy"></i> {{ saving() ? 'Saving…' : 'Save permissions' }}</button>
     </div>
@@ -12,43 +13,99 @@
 
   @if (error(); as err) { <div class="rp-alert" role="alert">{{ err }}</div> }
 
-  <div class="rp-layout">
-    <aside class="rp-roles" aria-label="Roles">
-      <h3>Roles</h3>
-      @for (r of roles; track r.value) {
-        <button type="button" class="rp-role" [class.active]="r.value === selected()" [attr.aria-pressed]="r.value === selected()" (click)="selected.set(r.value)">
-          <span class="av">{{ r.label.charAt(0) }}</span>
-          <span class="tx"><b>{{ r.label }}</b><small>{{ roleStat(r.value).on }} of {{ roleStat(r.value).total }} modules</small></span>
-          <span class="bar"><i [style.width.%]="roleStat(r.value).total ? roleStat(r.value).on / roleStat(r.value).total * 100 : 0"></i></span>
-        </button>
-      }
-    </aside>
-
-    <div class="rp-main">
-      <div class="rp-summary">
-        <div class="rp-who">
-          <b>{{ roleLabel() }}</b>
-          <span>{{ summary().modules }} modules · {{ summary().tabs }} tabs · {{ summary().actions }} actions switched on</span>
-        </div>
-        @if (dirty()) { <em>Unsaved changes</em> }
-        <div class="rp-tools">
-          <label class="rp-search"><i class="bi bi-search"></i><input type="search" placeholder="Search module, tab or action" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
-          <button type="button" class="rp-link" (click)="expandAll(true)">Expand all</button>
-          <button type="button" class="rp-link" (click)="expandAll(false)">Collapse all</button>
-        </div>
-      </div>
-
-      @if (loading()) {
-        <p class="rp-note">Loading the permission tree…</p>
-      } @else {
-        <div class="rp-grid">
-          @for (n of nodes(); track n.slug) {
-            <app-perm-node [node]="n" [ctx]="this" />
+  @if (loading()) {
+    <p class="rp-note">Loading the permission tree…</p>
+  } @else {
+    <div class="rp-layout">
+      <aside class="rp-mods" aria-label="Modules">
+        <label class="rp-search"><i class="bi bi-search"></i><input type="search" placeholder="Search module, tab or action" aria-label="Search modules" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
+        <nav>
+          @for (m of list(); track m.slug) {
+            <button type="button" [class.active]="isCurrent(m)" [attr.aria-current]="isCurrent(m) ? 'true' : null" (click)="choose(m.slug)">
+              <span class="ico"><i class="bi" [class]="m.icon || 'bi-grid'"></i></span>
+              <span class="tx"><b>{{ m.name }}</b><small>{{ facts(m) }}</small></span>
+              <span class="cnt" [attr.title]="roleCount(m) + ' of ' + roles.length + ' roles can open this'">{{ roleCount(m) }}/{{ roles.length }}</span>
+            </button>
           } @empty {
-            <p class="rp-note">No modules found.</p>
+            <p class="rp-note">No module matches “{{ search() }}”.</p>
           }
-        </div>
+        </nav>
+      </aside>
+
+      <div class="rp-main">
+        @if (current(); as m) {
+          <header class="rp-head">
+            <span class="ico"><i class="bi" [class]="m.icon || 'bi-grid'"></i></span>
+            <div class="tx"><h3>{{ m.name }}</h3><p>{{ facts(m) }}</p></div>
+            @if (hasParts()) {
+              <div class="fold-btns">
+                <button type="button" (click)="expandAll()"><i class="bi bi-arrows-expand"></i> Expand all</button>
+                <button type="button" (click)="collapseAll()"><i class="bi bi-arrows-collapse"></i> Collapse all</button>
+              </div>
+            }
+          </header>
+
+          <section class="rp-card">
+            <ng-container *ngTemplateOutlet="row; context: { $implicit: m, name: 'Can open this module', hint: 'Shows it in the menu', kind: 'node' }" />
+          </section>
+
+          <ng-container *ngTemplateOutlet="body; context: { $implicit: m }" />
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<!-- The tabs, actions and parts of one module or part; parts repeat this for their own contents. -->
+<ng-template #body let-n>
+  @if (n.tabs.length) {
+    <section class="rp-card">
+      <h4>Tabs</h4>
+      @for (t of n.tabs; track t.slug) {
+        <ng-container *ngTemplateOutlet="row; context: { $implicit: t, name: t.name, hint: '', kind: 'tab' }" />
       }
+    </section>
+  }
+  @if (n.actions.length) {
+    <section class="rp-card">
+      <h4>Actions</h4>
+      @for (a of n.actions; track a.slug) {
+        <ng-container *ngTemplateOutlet="row; context: { $implicit: a, name: a.name, hint: '', kind: 'action' }" />
+      }
+    </section>
+  }
+  @for (p of n.sub_modules; track p.slug) {
+    <section class="rp-part">
+      <header>
+        <button type="button" class="fold" [attr.aria-expanded]="isOpen(p.slug)" (click)="toggleOpen(p.slug)">
+          <i class="bi bi-chevron-down caret" [class.shut]="!isOpen(p.slug)"></i>
+          <i class="bi" [class]="p.icon || 'bi-layers'"></i><h3>{{ p.name }}</h3>
+        </button>
+      </header>
+      @if (isOpen(p.slug)) {
+        <div class="rp-card">
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: p, name: 'Can open this part', hint: 'Shows it on the page', kind: 'node' }" />
+        </div>
+        <ng-container *ngTemplateOutlet="body; context: { $implicit: p }" />
+      }
+    </section>
+  }
+</ng-template>
+
+<!-- One line: a name, and a chip per role. `kind` says which toggle a click uses. -->
+<ng-template #row let-item let-name="name" let-hint="hint" let-kind="kind">
+  <div class="rp-row">
+    <div class="lbl">
+      <span>{{ name }}</span>
+      @if (hint) { <small>{{ hint }}</small> }
+    </div>
+    <div class="chips" role="group" [attr.aria-label]="'Roles for ' + name">
+      @for (r of roles; track r.value) {
+        <button type="button" class="rc" [attr.data-role]="r.value" [attr.aria-pressed]="on(item.roles, r.value)" [disabled]="locked(item.slug, r.value) && on(item.roles, r.value)"
+                [attr.title]="locked(item.slug, r.value) ? 'Super Admin always keeps Roles & Permissions' : null"
+                (click)="kind === 'node' ? toggleNode(item, r.value) : kind === 'tab' ? toggleTab(item, r.value) : toggleAction(item, r.value)">{{ r.label }}</button>
+      }
+      <span class="bulk"><button type="button" (click)="setAll(item, true)">All</button><button type="button" (click)="setAll(item, false)">None</button></span>
     </div>
   </div>
-</section>
+</ng-template>

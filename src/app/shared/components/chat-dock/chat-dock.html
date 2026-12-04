@@ -64,7 +64,6 @@
       <header class="cd-head">
         <span class="cd-ico"><i class="bi bi-chat-dots-fill"></i></span>
         <span class="cd-title">SHARP Community<small>@if (totalUnread() > 0) { {{ totalUnread() }} unread message{{ totalUnread() === 1 ? '' : 's' }} } @else { Groups, personal chats and announcements }</small></span>
-        <button type="button" class="cd-back" (click)="newMessage()" aria-label="New personal message" title="New personal message"><i class="bi bi-chat-left-text"></i></button>
         <button type="button" class="cd-close" (click)="toggle()" aria-label="Close chat"><i class="bi bi-x-lg"></i></button>
       </header>
       <nav class="cd-tabs cd-tabs-sm">

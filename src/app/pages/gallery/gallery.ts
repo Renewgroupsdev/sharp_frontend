@@ -18,6 +18,8 @@ interface GalleryEventGroup {
   items: GalleryItem[];
   photoCount: number;
   videoCount: number;
+  /** The signed-in person may add to or delete this event: every file in it is theirs (or they are Admin / Super Admin). */
+  canManage: boolean;
 }
 
 /** Gallery: event photos and videos. Everyone browses; roles with Create / Edit / Delete on the module manage them. */
@@ -63,13 +65,16 @@ export class Gallery implements OnInit, OnDestroy {
           event_date: item.event_date,
           items: [],
           photoCount: 0,
-          videoCount: 0
+          videoCount: 0,
+          canManage: true
         };
 
         groups.set(key, group);
       }
 
       group.items.push(item);
+      // A named event is managed only when every file is the person's own; the "unassigned" bucket when any of them is.
+      group.canManage = item.event ? group.canManage && item.can_manage : (group.items.length === 1 ? item.can_manage : group.canManage || item.can_manage);
 
       if (item.type === 'image') {
         group.photoCount++;

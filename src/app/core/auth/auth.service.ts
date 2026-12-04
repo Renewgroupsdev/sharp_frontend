@@ -41,6 +41,8 @@ export class AuthService {
     return (ROLES as readonly string[]).includes(name ?? '') ? (name as Role) : null;
   });
   readonly isAuthenticated = computed(() => this.role() !== null);
+  /** Only a Super Admin sees Super Admin accounts, logs, counts and the role in filters; everyone else has them hidden. */
+  readonly isSuperAdmin = computed(() => this.session()?.role === 'super_admin');
   /** True until the account has set its own password (first sign-in, or after an administrator's reset). */
   readonly mustChangePassword = computed(() => !!this.session()?.must_change_password);
   readonly displayName = computed(() => this.session()?.name ?? '');
@@ -114,6 +116,9 @@ export class AuthService {
   /** A tab of a page, from the Roles & Permissions tree (e.g. `a_certs.tab.templates`). */
   hasTab(slug: string): boolean { return this.perms.hasTab(slug); }
 
+  /** A named action of the tree (e.g. `a_settings.branding`), as opposed to the create / edit / delete letters. */
+  hasAction(slug: string): boolean { return this.perms.hasAction(slug); }
+
   /** True while a profile is saved; the API cookie itself is invisible to scripts. */
   hasSession(): boolean {
     return this.session() !== null;
@@ -170,9 +175,14 @@ export class AuthService {
    */
   hasActionAccess(slug: string): boolean {
     const [mod, act] = slug.split('.');
+    if (!act) return true;
     const letter = ({ view: 'v', create: 'c', edit: 'u', delete: 'd' } as const)[act as 'view'];
-    return !act || !letter ? true : this.can(mod, letter);
+    // A named action (`a_users_acct.reset`) is its own grant in the tree; view / create / edit / delete are the module's letters.
+    return letter ? this.can(mod, letter) : this.hasAction(slug);
   }
+
+  /** True when the role holds a part (sub-module) of a page, e.g. `a_users_acct`. */
+  hasPart(slug: string): boolean { return this.perms.can(slug, 'v'); }
 
   /** Roles & Permissions action label / icon overrides - none in the prototype. */
   actionDetails(_slug: string): { action_name?: string; logo?: string } | null {

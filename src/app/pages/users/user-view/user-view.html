@@ -32,7 +32,7 @@
       @for (t of tabs(); track t.key) {
         <button type="button" role="tab" class="ribbon-tab" [class.on]="tab() === t.key" [attr.aria-selected]="tab() === t.key" (click)="tab.set(t.key)"><i class="bi" [class]="t.icon"></i>{{ t.label }}</button>
       }
-      <button *appCan="'a_users.edit'" type="button" role="tab" class="ribbon-tab" [class.on]="tab() === 'account'" [attr.aria-selected]="tab() === 'account'" (click)="tab.set('account')"><i class="bi bi-sliders"></i>Account</button>
+      @if (auth.hasPart('a_users_acct')) { <button *appCan="'a_users.edit'" type="button" role="tab" class="ribbon-tab" [class.on]="tab() === 'account'" [attr.aria-selected]="tab() === 'account'" (click)="tab.set('account')"><i class="bi bi-sliders"></i>Account</button> }
     </nav>
 
     <div class="pp-body">
@@ -206,13 +206,13 @@
         <section class="pp-card">
           <h3>Account actions</h3>
           <div class="actions">
-            @if (u.st === 'Invited') {
+            @if (u.st === 'Invited' && auth.hasActionAccess('a_users_acct.invite')) {
               <div class="action-row">
                 <span><strong>Resend invite</strong><small>Sends a fresh sign-in code to {{ u.ph }}</small></span>
                 <button type="button" class="act-btn" (click)="resendInvite()">Send</button>
               </div>
             }
-            @if (canChangeBatch()) {
+            @if (canChangeBatch() && auth.hasActionAccess('a_users_acct.batch')) {
               <div class="action-row">
                 <span><strong>Change batch</strong><small>Moves the account and keeps its history</small></span>
                 <select class="act-select" aria-label="Batch" [value]="u.b" (change)="changeBatch(batchSelect.value, batchSelect)" #batchSelect>
@@ -220,10 +220,13 @@
                 </select>
               </div>
             }
+            @if (auth.hasActionAccess('a_users_acct.reset')) {
             <div class="action-row">
               <span><strong>Reset password</strong><small>Issues a one-time temporary password and signs them out</small></span>
               <button type="button" class="act-btn" (click)="resetPassword()">Reset</button>
             </div>
+            }
+            @if (auth.hasActionAccess('a_users_acct.suspend')) {
             <div class="action-row">
               <span>
                 <strong>{{ u.st === 'Suspended' ? 'Reinstate account' : 'Suspend account' }}</strong>
@@ -231,6 +234,7 @@
               </span>
               <button type="button" class="act-btn" [class.danger]="u.st !== 'Suspended'" (click)="toggleStatus()">{{ u.st === 'Suspended' ? 'Reinstate' : 'Suspend' }}</button>
             </div>
+            }
           </div>
         </section>
         <p class="pp-note">Every action is written to the activity log with your admin ID and a timestamp.</p>

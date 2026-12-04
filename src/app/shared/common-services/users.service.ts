@@ -4,6 +4,7 @@ import { ROLES, ROLE_PREFIX, SharpUser } from '../../core/data/models';
 import { buildUsers, initials } from '../../core/data/seed';
 import { BATCH_ROLES, INSTITUTE_ROLES, PROFILE_ROLES, USER_CSV_COLS, UserImportRow, UserInput } from '../models/user.model';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
+import { AuthService } from '../../core/auth/auth.service'; // used lazily through the injector (AuthService also needs this service)
 import { CreateUserBody, UpdateUserBody, UserListFilters, toSharpUser } from '../models/api.model';
 import { parseCsv } from '../utils/csv.util';
 import { ActivityLogService } from './activity-log.service';
@@ -220,14 +221,15 @@ export class UsersService extends LocalCollection<SharpUser> {
 
   /** Parses a bulk-upload CSV into validated rows; `error` is set when the file itself is unusable. */
   previewImport(text: string): { rows: UserImportRow[]; error?: string } {
-    const rows = parseCsv(text);
+    const rows = parseCsv(text).filter(r => !(r[0] ?? '').trim().startsWith('#')); // reference lines of the sample file
     if (rows.length < 2) return { rows: [], error: 'The file has no data rows.' };
     const h = rows[0].map(x => x.trim().toLowerCase().replace(/\s+/g, '_'));
     const ix = (k: string) => h.indexOf(k);
     if (ix('full_name') < 0 || ix('role') < 0) return { rows: [], error: 'Missing required columns: role, full_name. Download the sample CSV to see the format.' };
 
     const orgs = this.institutes.items();
-    const batchNames = this.batches.items().map(b => b.n);
+    const batchList = this.batches.items();
+    const batchNames = batchList.map(b => b.n);
     const seenUn = new Set(this.items().map(u => String(u.username || '').toLowerCase()));
     const seenMail = new Set(this.items().map(u => String(u.email || '').toLowerCase()));
 
@@ -236,7 +238,7 @@ export class UsersService extends LocalCollection<SharpUser> {
       const errs: string[] = [];
       const role = ROLES.find(x => x.toLowerCase() === g('role').toLowerCase()) ?? '';
       if (!role) errs.push('unknown role');
-      const org = orgs.find(o => o.n.toLowerCase() === g('college').toLowerCase() || o.code.toLowerCase() === g('college').toLowerCase());
+      const org = orgs.find(o => o.n.toLowerCase() === g('college').toLowerCase() || o.code.toLowerCase() === g('college').toLowerCase() || String(o.id).toLowerCase() === g('college').toLowerCase());
       if (role === 'Student' && !org) errs.push('college not found');
       if (!g('full_name')) errs.push('name missing');
       const un = (g('username') || g('full_name').toLowerCase().replace(/[^a-z0-9]+/g, '.')).replace(/^\.|\.$/g, '');
@@ -244,7 +246,8 @@ export class UsersService extends LocalCollection<SharpUser> {
       if (g('email') && seenMail.has(g('email').toLowerCase())) errs.push('email in use');
       if (g('mobile') && !/^\d{10}$/.test(g('mobile'))) errs.push('mobile not 10 digits');
       if (!errs.length) { seenUn.add(un.toLowerCase()); if (g('email')) seenMail.add(g('email').toLowerCase()); }
-      const batch = batchNames.find(b => b.toLowerCase() === g('batch').toLowerCase());
+      // The batch column takes a batch id or a batch name.
+      const batch = batchList.find(b => b.id.toLowerCase() === g('batch').toLowerCase() || b.n.toLowerCase() === g('batch').toLowerCase())?.n;
       return {
         line: n + 2, errs, role, org: org ? org.n : g('college'),
         b: batch ?? (role === 'Student' || role === 'Mentor' ? batchNames[0] ?? 'All batches' : 'All batches'),
@@ -270,12 +273,38 @@ export class UsersService extends LocalCollection<SharpUser> {
     return ok.length;
   }
 
+  /**
+   * The sample file: example rows that use the signed-in person's own institute and batch (an institution's college, a mentor's
+   * batch; for everyone else the first one they can see), then the institute and batch ids they may use. Reference lines start with
+   * "#", which the importer skips.
+   */
   sampleCsvRows(): string[][] {
-    const org = this.institutes.items()[0];
-    const batch = this.batches.items()[0]?.n ?? '';
-    return [
-      ['Student', org?.code ?? '', batch, 'Anitha Devi', 'anitha.devi', 'Temp@1234', '9876543210', 'anitha@example.com', '', '', '', 'Invited'],
-      ['Mentor', org?.n ?? '', batch, 'S. Karthik', 'karthik.mentor', 'Temp@1234', '9876500011', 'karthik@example.com', 'Operations', 'Plant manager, 12 yrs', 'Mentors final-year students.', 'Active'],
+    const auth = this.injector.get(AuthService);
+    const me = auth.actor();
+    const role = auth.role();
+    const orgs = this.institutes.items();
+    const batches = this.batches.items();
+    const org = (role === 'Institution' ? orgs.find(o => o.n === me?.org || o.code === me?.org) : undefined) ?? orgs[0];
+    const batch = (role === 'Mentor' ? batches.find(b => b.n === me?.b) : undefined) ?? batches[0];
+    const orgId = org?.code ?? '';
+    const batchId = batch?.id ?? '';
+    const rows: string[][] = [
+      ['Student', orgId, batchId, 'Anitha Devi', 'anitha.devi', 'Temp@1234', '9876543210', 'anitha@example.com', '', '', '', 'Invited'],
     ];
+    // An institution or a mentor adds students; the other roles also add mentors.
+    if (role !== 'Institution' && role !== 'Mentor') {
+      rows.push(['Mentor', orgId, batchId, 'S. Karthik', 'karthik.mentor', 'Temp@1234', '9876500011', 'karthik@example.com', 'Operations', 'Plant manager, 12 yrs', 'Mentors final-year students.', 'Active']);
+    }
+    const note = (text: string) => ['#', text];
+    rows.push(
+      [],
+      note('REFERENCE - lines starting with # are ignored on upload. Put an institute id in the college column and a batch id in the batch column.'),
+      ['#institute_id', 'institute_name', 'city', 'status'],
+      ...orgs.map(o => ['#' + o.code, o.n, o.city, o.st]),
+      [],
+      ['#batch_id', 'batch_name', 'start', 'end', 'status'],
+      ...batches.map(b => ['#' + b.id, b.n, b.start, b.end, b.st]),
+    );
+    return rows;
   }
 }

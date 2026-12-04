@@ -27,7 +27,8 @@
         <div class="form-field">
           <label for="o-city">City <span>*</span></label>
           <div class="input-wrap"><i class="bi bi-geo-alt"></i>
-            <input id="o-city" name="city" required maxlength="40" [(ngModel)]="model.city" #city="ngModel" [class.is-invalid]="submitted() && city.invalid" />
+            <input id="o-city" name="city" required maxlength="40" autocomplete="off" list="o-city-list" placeholder="Start typing a Tamil Nadu city" [(ngModel)]="model.city" #city="ngModel" [class.is-invalid]="submitted() && city.invalid" />
+            <datalist id="o-city-list">@for (c of cities; track c) { <option [value]="c"></option> }</datalist>
           </div>
           @if (submitted() && city.invalid) { <small class="error-text">City is required.</small> }
         </div>

@@ -12,6 +12,9 @@ import { authGuard, changePasswordGuard, forShell, loginRedirectGuard, moduleRou
 
 const assessmentsPage = () => import('./pages/assessments/assessments').then(m => m.Assessments);
 
+/** Settings is one page for every role that holds the module; each tab and action inside it follows Roles & Permissions. */
+const settingsRoute: Route = { path: 'settings', loadComponent: () => import('./pages/settings/settings').then(m => m.Settings) };
+
 const adminRoutes: Route[] = [
   { path: 'dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.Dashboard) },
   ...moduleRoute('a_users', { path: 'users', loadComponent: () => import('./pages/users/users').then(m => m.Users) }),
@@ -36,7 +39,7 @@ const adminRoutes: Route[] = [
   ...moduleRoute('a_roles', { path: 'roles-permissions', loadComponent: () => import('./pages/roles-permissions/roles-permissions').then(m => m.RolesPermissions) }),
   ...moduleRoute('a_logs', { path: 'logs', loadComponent: () => import('./pages/logs/logs').then(m => m.Logs) }),
   ...moduleRoute('a_reports', { path: 'reports', loadComponent: () => import('./pages/reports/reports').then(m => m.Reports) }),
-  { path: 'settings', loadComponent: () => import('./pages/settings/settings').then(m => m.Settings) },
+  ...moduleRoute('a_settings', settingsRoute),
 ];
 
 const mentorRoutes: Route[] = [
@@ -57,6 +60,7 @@ const mentorRoutes: Route[] = [
   ...moduleRoute('a_roles', { path: 'roles-permissions', loadComponent: () => import('./pages/roles-permissions/roles-permissions').then(m => m.RolesPermissions) }),
   ...moduleRoute('a_logs', { path: 'logs', loadComponent: () => import('./pages/logs/logs').then(m => m.Logs) }),
   ...moduleRoute('a_reports', { path: 'reports', loadComponent: () => import('./pages/reports/reports').then(m => m.Reports) }),
+  ...moduleRoute('a_settings', settingsRoute),
   { path: 'group-progress', loadComponent: () => import('./pages/mentor/group-progress/group-progress').then(m => m.GroupProgress) },
   { path: 'manual-attendance', loadComponent: () => import('./pages/mentor/manual-attendance/manual-attendance').then(m => m.ManualAttendance) },
   { path: 'unlock-module', loadComponent: () => import('./pages/mentor/unlock-module/unlock-module').then(m => m.UnlockModule) },
@@ -80,6 +84,7 @@ const studentRoutes: Route[] = [
   ...moduleRoute('a_certs', { path: 'certificates', loadComponent: () => import('./pages/student/student-certificates/student-certificates').then(m => m.StudentCertificates) }),
   ...moduleRoute('a_gallery', { path: 'gallery', loadComponent: () => import('./pages/gallery/gallery').then(m => m.Gallery) }),
   ...moduleRoute('a_comms', { path: 'community', loadComponent: () => import('./pages/chats/chats').then(m => m.Chats) }),
+  ...moduleRoute('a_settings', settingsRoute),
   { path: 'profile', loadComponent: () => import('./pages/student/student-profile/student-profile').then(m => m.StudentProfile) },
 ];
 

@@ -91,10 +91,10 @@ export class Courses extends LocalListBase implements OnInit {
   ];
 
   readonly tabs = computed(() => [
-    { key: 'courses' as const, label: `Courses (${this.store.live().length})`, slug: 'a_courses.tab.courses' },
-    { key: 'categories' as const, label: `Category list (${this.store.categories.items().length})`, slug: 'a_courses.tab.categories' },
-    { key: 'trash' as const, label: `Deleted (${this.store.items().length - this.store.live().length})`, slug: 'a_courses.tab.deleted' },
-  ].filter(t => this.auth.hasTab(t.slug)));
+    { key: 'courses' as const, label: `Courses (${this.store.live().length})`, slug: 'a_courses.tab.courses', part: 'a_courses_list' },
+    { key: 'categories' as const, label: `Category list (${this.store.categories.items().length})`, slug: 'a_courses.tab.categories', part: 'a_courses_categories' },
+    { key: 'trash' as const, label: `Deleted (${this.store.items().length - this.store.live().length})`, slug: 'a_courses.tab.deleted', part: 'a_courses_deleted' },
+  ].filter(t => this.auth.hasTab(t.slug) && this.auth.hasPart(t.part)));
 
   readonly stats = computed<RibbonItem[]>(() => {
     const live = this.store.live();
@@ -155,10 +155,10 @@ export class Courses extends LocalListBase implements OnInit {
         act('assignment', 'bi-journal-plus', 'Add assignment', 'a_assess.create'),
         act('assessment', 'bi-patch-plus', 'Add assessment', 'a_assess.create'),
         act('quiz', 'bi-question-circle', 'Add quiz', 'a_assess.create'),
-        act('invite', 'bi-envelope-paper-fill', 'Invite', 'a_courses.edit'),
+        act('invite', 'bi-envelope-paper-fill', 'Invite', 'a_courses_list.invite'),
         act('view', 'bi-eye-fill', 'View course', 'a_courses.view'),
-        act('edit', 'bi-pencil-square', 'Edit course', 'a_courses.edit', 'primary'),
-        act('delete', 'bi-trash3-fill', 'Delete course', 'a_courses.delete', 'danger'),
+        act('edit', 'bi-pencil-square', 'Edit course', 'a_courses_list.edit', 'primary'),
+        act('delete', 'bi-trash3-fill', 'Delete course', 'a_courses_list.delete', 'danger'),
       ],
     };
   }
@@ -174,8 +174,8 @@ export class Courses extends LocalListBase implements OnInit {
       courses: String(this.store.categoryUse(k.n)), __courses: this.store.categoryUse(k.n),
       status: k.st,
       actions: [
-        { key: 'edit', icon: 'bi-pencil-square', label: 'Edit category', variant: 'primary', permission: 'a_courses.edit' },
-        { key: 'delete', icon: 'bi-trash3-fill', label: 'Delete category', variant: 'danger', permission: 'a_courses.delete' },
+        { key: 'edit', icon: 'bi-pencil-square', label: 'Edit category', variant: 'primary', permission: 'a_courses_categories.edit' },
+        { key: 'delete', icon: 'bi-trash3-fill', label: 'Delete category', variant: 'danger', permission: 'a_courses_categories.delete' },
       ] as QuickAction[],
     }));
   }
@@ -189,8 +189,8 @@ export class Courses extends LocalListBase implements OnInit {
       category: c.category,
       deletedOn: c.deletedOn ?? '',
       actions: [
-        { key: 'restore', icon: 'bi-arrow-counterclockwise', label: 'Restore', variant: 'primary', permission: 'a_courses.edit' },
-        { key: 'purge', icon: 'bi-x-octagon-fill', label: 'Delete permanently', variant: 'danger', permission: 'a_courses.delete' },
+        { key: 'restore', icon: 'bi-arrow-counterclockwise', label: 'Restore', variant: 'primary', permission: 'a_courses_deleted.restore' },
+        { key: 'purge', icon: 'bi-x-octagon-fill', label: 'Delete permanently', variant: 'danger', permission: 'a_courses_deleted.purge' },
       ] as QuickAction[],
     };
   }
@@ -205,6 +205,7 @@ export class Courses extends LocalListBase implements OnInit {
 
   /** Category list status switch: saves the new status; the table re-renders from the store either way. */
   async onToggle(event: { row: TableRow; key: string; checked: boolean }): Promise<void> {
+    if (!this.auth.hasActionAccess('a_courses_categories.status')) return void this.refresh();
     const k = this.store.categories.get(String(event.row['id']));
     if (!k) return;
     const st = event.checked ? 'Active' : 'Inactive';

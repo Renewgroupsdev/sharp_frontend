@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
+import { CanActionDirective } from '../../shared/directives/can-action.directive';
 import { ROLES } from '../../core/data/models';
 import { AUDIT_HEAD, AuditEntry, AuditLogsApi, auditRow } from '../../shared/common-services/audit-logs-api.service';
 import { AttendanceService } from '../../shared/common-services/attendance.service';
@@ -23,11 +25,12 @@ const chart = (title: string, data: Bar[]): BarChart => ({ title, data, max: Mat
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [CountRibbon],
+  imports: [CountRibbon, CanActionDirective],
   templateUrl: './reports.html',
   styleUrls: ['../../shared/styles/erp-page.scss', './reports.scss'],
 })
 export class Reports {
+  protected readonly auth = inject(AuthService);
   private readonly users = inject(UsersService);
   private readonly institutes = inject(InstitutesService);
   private readonly batches = inject(BatchesService);
@@ -70,7 +73,7 @@ export class Reports {
     const users = this.users.items();
     const att = this.attendance.items();
     return [
-      chart('Users by role', ROLES.map(r => ({ label: r, value: users.filter(u => u.r === r).length }))),
+      chart('Users by role', ROLES.filter(r => r !== 'Super Admin' || this.auth.isSuperAdmin()).map(r => ({ label: r, value: users.filter(u => u.r === r).length }))),
       chart('Students per institute', this.institutes.items().map(o => ({ label: o.n, value: users.filter(u => u.r === 'Student' && u.org === o.n).length }))),
       chart('Enrollments per course', this.courses.items().filter(c => !c.deleted).map(c => ({ label: c.title, value: this.enrollment.items().filter(e => e.course === c.title && e.status !== 'Dropped').length }))),
       chart('Seats filled per batch', this.batches.items().map(b => ({ label: b.n, value: b.filled }))),

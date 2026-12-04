@@ -29,7 +29,7 @@ export class QuizAttemptDetail implements OnInit {
   private readonly auth = inject(AuthService);
 
   /** Marking a long answer needs the Edit permission on Quiz Attempts. */
-  readonly canMark = this.auth.can('a_attempts', 'u');
+  readonly canMark = this.auth.can('a_attempts', 'u') && this.auth.hasActionAccess('a_attempts_marking.mark');
   /** What the marker has typed per question, and which question is being saved. */
   readonly drafts = signal<Record<number, { marks: number | null; feedback: string }>>({});
   readonly savingId = signal<number | null>(null);

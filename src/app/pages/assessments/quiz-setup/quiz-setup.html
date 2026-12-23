@@ -77,7 +77,7 @@
           }
         }
 
-        <div class="setup-foot"><button type="submit" class="save-btn"><i class="bi bi-floppy"></i> Save setup</button></div>
+        @if (canSave) { <div class="setup-foot"><button type="submit" class="save-btn"><i class="bi bi-floppy"></i> Save setup</button></div> }
       </form>
     </div>
   } @else {

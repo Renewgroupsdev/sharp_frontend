@@ -26,8 +26,8 @@
               <td>
                 <div class="m-inline">
                   <button class="m-btn alt" type="button" (click)="view(c)"><i class="bi bi-eye"></i> Preview</button>
-                  <button class="m-btn" type="button" (click)="approve(c)"><i class="bi bi-check2"></i> Approve</button>
-                  <button class="m-btn alt" type="button" (click)="returnCert(c)"><i class="bi bi-arrow-return-left"></i> Return</button>
+                  <button *appCan="'a_certs_review.approve'" class="m-btn" type="button" (click)="approve(c)"><i class="bi bi-check2"></i> Approve</button>
+                  <button *appCan="'a_certs_review.return'" class="m-btn alt" type="button" (click)="returnCert(c)"><i class="bi bi-arrow-return-left"></i> Return</button>
                 </div>
               </td>
             </tr>

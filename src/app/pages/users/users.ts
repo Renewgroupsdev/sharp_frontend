@@ -38,9 +38,9 @@ function actionsFor(u: SharpUser): QuickAction[] {
   return [
     action('view', 'bi-eye-fill', 'View user', 'a_users.view'),
     action('edit', 'bi-pencil-square', 'Edit user', 'a_users.edit', 'primary'),
-    ...(u.st === 'Invited' ? [action('invite', 'bi-send-fill', 'Resend invite', 'a_users.edit')] : []),
-    action('password', 'bi-key-fill', 'Reset password', 'a_users.edit'),
-    action('toggle', suspended ? 'bi-person-check-fill' : 'bi-person-slash', suspended ? 'Reinstate' : 'Suspend', 'a_users.edit'),
+    ...(u.st === 'Invited' ? [action('invite', 'bi-send-fill', 'Resend invite', 'a_users_acct.invite')] : []),
+    action('password', 'bi-key-fill', 'Reset password', 'a_users_acct.reset'),
+    action('toggle', suspended ? 'bi-person-check-fill' : 'bi-person-slash', suspended ? 'Reinstate' : 'Suspend', 'a_users_acct.suspend'),
     action('delete', 'bi-trash3-fill', 'Delete user', 'a_users.delete', 'danger'),
   ];
 }
@@ -55,7 +55,7 @@ function actionsFor(u: SharpUser): QuickAction[] {
 })
 export class Users extends LocalListBase {
   private readonly store = inject(UsersService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   /** A mentor or an institution sees only the Mentor and Student roles (the students they are limited to, and those students' mentors). */
   private readonly isMentor = this.auth.role() === 'Mentor' || this.auth.role() === 'Institution';
   private readonly institutes = inject(InstitutesService);
@@ -91,7 +91,7 @@ export class Users extends LocalListBase {
   readonly stats = computed<RibbonItem[]>(() => {
     const items = this.store.items();
     // The roles come from the backend enum (GET /enums), so a new role shows up here without a code change.
-    return this.enums.allRoles().filter(r => !this.isMentor || r === 'Mentor' || r === 'Student').map(r => {
+    return this.scopedRoles().map(r => {
       const users = items.filter(u => u.r === r);
       return { key: r, label: r, value: users.length, filter: { key: 'source' as const, value: r }, hoverItems: users.map(u => ({ name: u.n, sub: u.id })) };
     });
@@ -109,8 +109,15 @@ export class Users extends LocalListBase {
 
   /** Roles to filter by: every role the backend lists. */
   private roleOptions(): string[] {
+    return this.scopedRoles();
+  }
+
+  /** The roles this login lists: a mentor sees mentors and students, an institution only its students, everyone else every role. */
+  private scopedRoles(): string[] {
     const all = this.enums.allRoles();
-    return this.isMentor ? all.filter(r => r === 'Mentor' || r === 'Student') : all;
+    const role = this.auth.role();
+    if (role === 'Institution') return all.filter(r => r === 'Student');
+    return role === 'Mentor' ? all.filter(r => r === 'Mentor' || r === 'Student') : all;
   }
 
   protected allRows(): TableRow[] {

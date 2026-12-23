@@ -6,6 +6,7 @@
     </div>
   </div>
 
+  @if (auth.hasPart('a_reports_overview')) {
   <app-count-ribbon class="d-block mb-2" [items]="tiles()" />
 
   <div class="cards">
@@ -25,13 +26,17 @@
     }
   </div>
 
+  }
+
+  @if (auth.hasPart('a_reports_download')) {
   <h4 class="section-title">Download reports</h4>
   <div class="cards">
     @for (r of reports(); track r.key) {
       <div class="card download">
         <div><b>{{ r.title }}</b><span class="muted">{{ r.rows.length }} rows</span></div>
-        <button type="button" class="ghost-btn" (click)="download(r)"><i class="bi bi-download"></i> Download CSV</button>
+        <button *appCan="'a_reports_download.export'" type="button" class="ghost-btn" (click)="download(r)"><i class="bi bi-download"></i> Download CSV</button>
       </div>
     }
   </div>
+  }
 </section>

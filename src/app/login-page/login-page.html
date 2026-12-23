@@ -49,7 +49,7 @@
   <!-- Right: sign-in form -->
   <main class="panel">
     <div class="login-card">
-      <img src="assets/02_Renew%20Group%20-Logo%20png.png" alt="Renew Group" class="logo">
+      <img [src]="branding.customLogo() ?? 'assets/02_Renew%20Group%20-Logo%20png.png'" alt="Logo" class="logo">
 
       <div class="head">
         <span class="eyebrow"><i class="bi bi-stars"></i> Welcome to your portal</span>

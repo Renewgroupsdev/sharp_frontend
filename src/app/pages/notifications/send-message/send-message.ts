@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { BatchesService } from '../../../shared/common-services/batches.service';
 import { NotificationRulesService } from '../../../shared/common-services/notification-rules.service';
@@ -24,7 +25,7 @@ export class SendMessage implements OnInit {
   private readonly users = inject(UsersService);
   private readonly toast = inject(ToastService);
 
-  protected readonly roles = NOTIFICATION_ROLES;
+  protected readonly roles = NOTIFICATION_ROLES.filter(r => r.value !== 'super_admin' || inject(AuthService).isSuperAdmin());
   protected readonly batchList = computed(() => this.batches.items());
   protected readonly people = computed(() => this.users.items().filter(u => u.st !== 'Suspended'));
   protected readonly picked = signal<string[]>([]);

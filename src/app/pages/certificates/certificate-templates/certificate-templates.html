@@ -1,5 +1,5 @@
 <ng-template appHeaderActions>
-  <button *appCan="'a_certs.create'" type="button" class="add-lead-btn" (click)="open(null)"><i class="bi bi-plus-lg"></i> New template</button>
+  <button *appCan="'a_certs_tpl.create'" type="button" class="add-lead-btn" (click)="open(null)"><i class="bi bi-plus-lg"></i> New template</button>
 </ng-template>
 <p class="muted ct-head">Build different certificate designs, then pick one when you create a certificate.</p>
 
@@ -18,8 +18,8 @@
         </div>
       </div>
       <div class="ct-acts">
-        <button *appCan="'a_certs.edit'" type="button" (click)="open(t)"><i class="bi bi-pencil-square"></i> Edit</button>
-        <button *appCan="'a_certs.delete'" type="button" class="danger" (click)="remove(t)"><i class="bi bi-trash3"></i> Delete</button>
+        <button *appCan="'a_certs_tpl.edit'" type="button" (click)="open(t)"><i class="bi bi-pencil-square"></i> Edit</button>
+        <button *appCan="'a_certs_tpl.delete'" type="button" class="danger" (click)="remove(t)"><i class="bi bi-trash3"></i> Delete</button>
       </div>
     </article>
   } @empty {

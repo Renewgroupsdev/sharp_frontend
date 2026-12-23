@@ -48,6 +48,7 @@ export class PermissionsService {
         this.actions.set(new Set(res.actions));
         this.tabs.set(new Set(res.tabs));
         this.loaded.set(true);
+        this.loadedAt = Date.now();
       } catch {
         // Leave everything closed rather than guessing: a screen without its permissions shows nothing.
       } finally {
@@ -55,6 +56,21 @@ export class PermissionsService {
       }
     })();
     return this.loading;
+  }
+
+  private loadedAt = 0;
+  private static readonly MAX_AGE_MS = 15_000;
+
+  /**
+   * Reloads the role's permissions when they are older than a few seconds, so a change made on Roles & Permissions reaches
+   * people who are already signed in (on their next page or when they come back to the tab) instead of only at sign-in.
+   * A failed reload keeps the last good set.
+   */
+  refreshIfStale(): Promise<void> {
+    if (!this.loaded()) return this.load();
+    if (Date.now() - this.loadedAt < PermissionsService.MAX_AGE_MS) return Promise.resolve();
+    this.loadedAt = Date.now(); // one reload at a time, even before the answer arrives
+    return this.load(true);
   }
 
   clear(): void {
@@ -72,6 +88,9 @@ export class PermissionsService {
   }
 
   hasTab(slug: string): boolean { return this.tabs().has(slug); }
+
+  /** Any action slug of the tree, including the custom ones (e.g. `a_settings.branding`). */
+  hasAction(slug: string): boolean { return this.actions().has(slug); }
 
   /* ---------- the Assign Permissions screen ---------- */
 

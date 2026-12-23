@@ -53,7 +53,7 @@
   </div>
 
   <div class="modal-footer-custom">
-    <button type="button" class="cancel-btn" [disabled]="!list().length" (click)="exportList()"><i class="bi bi-download"></i> Export CSV</button>
+    <button *appCan="'a_enroll_members.export'" type="button" class="cancel-btn" [disabled]="!list().length" (click)="exportList()"><i class="bi bi-download"></i> Export CSV</button>
     <button type="button" class="save-btn" (click)="close()">Close</button>
   </div>
 </div>

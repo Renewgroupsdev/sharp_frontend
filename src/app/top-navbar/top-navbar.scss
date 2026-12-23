@@ -58,6 +58,8 @@
 .brand-mark {
   height: 46px;
   width: auto;
+  max-width: 220px; /* an uploaded logo may be wide */
+  object-fit: contain;
 }
 
 .spacer {
@@ -137,6 +139,35 @@
     color: var(--primary);
     font-weight: 600;
   }
+}
+
+.mode {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 99px;
+    background: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+
+    &.active { background: var(--primary); color: #fff; }
+    &:disabled { cursor: not-allowed; opacity: .6; }
+  }
+}
+
+@media (max-width: 700px) {
+  .mode button { padding: 4px 9px; font-size: 0; i { font-size: 14px; } }
 }
 
 .logout {

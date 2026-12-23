@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AssessmentsService } from '../../../shared/common-services/assessments.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { ToastService } from '../../../shared/common-services/toast.service';
 import { ASSESS_TYPES, AnswerSheetMode, AssessType, QuizSetup as QuizSetupModel, defaultSetup, usesQuestions } from '../../../shared/models/assessment.model';
@@ -36,6 +37,8 @@ const SHEET_MODES: { value: AnswerSheetMode; label: string }[] = [
 export class QuizSetup {
   readonly store = inject(AssessmentsService);
   private readonly toast = inject(ToastService);
+  /** Saving the setup is its own action; without it the form stays readable but cannot be submitted. */
+  protected readonly canSave = inject(AuthService).hasActionAccess('a_assess_setup.save');
 
   readonly types = ASSESS_TYPES;
   readonly flags = FLAGS;
@@ -75,7 +78,7 @@ export class QuizSetup {
   async save(): Promise<void> {
     const it = this.selected();
     const m = this.model;
-    if (!it) return;
+    if (!it || !this.canSave) return;
     if (!(Number(m.perQ) >= 0)) return void this.toast.error('Time per question cannot be negative');
     if (this.isQuiz() && !(Number(m.minp) >= 0 && Number(m.minp) <= 100)) return void this.toast.error('Pass percentage must be between 0 and 100');
     if (!(Number(m.count) >= 0)) return void this.toast.error('Questions per student cannot be negative');

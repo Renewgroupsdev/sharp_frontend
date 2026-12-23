@@ -58,7 +58,7 @@ export class Assessments {
   protected readonly actions = inject(HeaderActions);
   private readonly store = inject(AssessmentsService);
   private readonly route = inject(ActivatedRoute);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
 
   /** Set by the Course Management sub-menu routes (Assignments / Assessments / Quiz): the page is pinned to that type. */
   readonly pinned = this.route.snapshot.data['kind'] as AssessType | undefined;
@@ -69,12 +69,20 @@ export class Assessments {
     Assessment: 'Question-based assessments: shuffled per student, auto-marked, with long answers marked by a mentor.',
     Quiz: 'Quizzes built from question groups, with banks and settings.',
   };
-  readonly kinds = KINDS;
+  /** Each kind is its own part of the page; a role without it does not see that kind's tab. */
+  private static readonly KIND_PART: Record<AssessType, string> = { Assignment: 'a_assess_assignment', Assessment: 'a_assess_assessment', Quiz: 'a_assess_quiz' };
+  private static readonly SUB_PART: Partial<Record<SubKey, string>> = { groups: 'a_assess_groups', bank: 'a_assess_bank', setup: 'a_assess_setup', report: 'a_assess_report' };
+  private holdsKind(k: Kind): boolean {
+    return k === 'all' ? this.auth.hasPart('a_assess_assignment') || this.auth.hasPart('a_assess_assessment') || this.auth.hasPart('a_assess_quiz') : this.auth.hasPart(Assessments.KIND_PART[k]);
+  }
+  /** False when the role holds none of the kind parts this page shows. */
+  readonly allowed = this.pinned ? this.auth.hasPart(Assessments.KIND_PART[this.pinned]) : this.holdsKind('all');
+  readonly kinds = KINDS.filter(k => this.holdsKind(k.key));
   readonly kind = signal<Kind>(this.pinned ?? 'all');
   readonly sub = signal<SubKey>('list');
   /** The sub-tabs of the current kind. Attempts needs its own permission (a_attempts.view). */
   readonly subs = computed<readonly { key: SubKey; label: string; icon: string }[]>(() =>
-    (KINDS.find(k => k.key === this.kind())?.subs ?? []).filter(s => this.auth.hasTab('a_assess.tab.' + s.key)));
+    (KINDS.find(k => k.key === this.kind())?.subs ?? []).filter(s => this.auth.hasTab('a_assess.tab.' + s.key) && (s.key === 'list' || this.auth.hasPart(Assessments.SUB_PART[s.key] ?? ''))));
   /** The type a tab is pinned to; undefined on "All". */
   readonly type = computed(() => (this.kind() === 'all' ? undefined : (this.kind() as AssessType)));
 

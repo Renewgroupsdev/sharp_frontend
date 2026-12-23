@@ -3,11 +3,14 @@
 } @else {
   <form class="cs" (ngSubmit)="save()" (input)="touch()" (change)="touch()" novalidate>
     <div class="cs-left">
-      <section class="cs-sec">
+      <app-section-stage [tabs]="tabs" [(active)]="tab" label="Certificate settings sections">
+
+      <section class="cs-sec" id="cs-pane-design" role="tabpanel" [hidden]="tab() !== 'design'">
         <header>
           <span class="ico"><i class="bi bi-palette2"></i></span>
           <div><h4>Design</h4><p>The default look of every certificate. Issued certificates keep the design they were issued with.</p></div>
         </header>
+        <fieldset class="cs-fs" [disabled]="!canDesign">
 
         <div class="cs-start">
           <label for="cs-from">Start from a saved template</label>
@@ -19,7 +22,7 @@
               </select>
               <i class="bi bi-chevron-down select-arrow"></i>
             </div>
-            <button type="button" class="cs-link" (click)="openTemplates.emit()"><i class="bi bi-plus-circle"></i> New template</button>
+            <button *appCan="'a_certs_tpl.create'" type="button" class="cs-link" (click)="openTemplates.emit()"><i class="bi bi-plus-circle"></i> New template</button>
           </div>
         </div>
 
@@ -38,13 +41,15 @@
           }
           <label class="sw custom" title="Any colour"><input type="color" name="accent" [ngModel]="model.accent || '#0E7A4E'" (ngModelChange)="model.accent = $event" /><i class="bi bi-eyedropper"></i></label>
         </div>
+        </fieldset>
       </section>
 
-      <section class="cs-sec">
+      <section class="cs-sec" id="cs-pane-wording" role="tabpanel" [hidden]="tab() !== 'wording'">
         <header>
           <span class="ico"><i class="bi bi-fonts"></i></span>
           <div><h4>Wording</h4><p>What the certificate says.</p></div>
         </header>
+        <fieldset class="cs-fs" [disabled]="!canWording">
         <div class="form-grid">
           <div class="form-field">
             <label for="cs-type">Certificate type</label>
@@ -63,21 +68,25 @@
             <small class="hint">Placeholders: {{ '{student} {course} {score} {date} {no}' }}</small>
           </div>
         </div>
+        </fieldset>
       </section>
 
-      <section class="cs-sec">
+      <section class="cs-sec" id="cs-pane-logos" role="tabpanel" [hidden]="tab() !== 'logos'">
         <header>
           <span class="ico"><i class="bi bi-images"></i></span>
           <div><h4>Logos</h4><p>The SHARP logo can be replaced by your own, and more logos can be added. Each one has its own position.</p></div>
         </header>
+        <fieldset class="cs-fs" [disabled]="!canLogos">
         <app-cert-logos-editor [showSharp]="model.show_logo !== false" (showSharpChange)="model.show_logo = $event" [sharpPosition]="model.logo_position ?? 'center'" (sharpPositionChange)="model.logo_position = $any($event)" [sharpImage]="model.logo_image ?? null" (sharpImageChange)="model.logo_image = $event" [logos]="model.logos ?? []" (logosChange)="model.logos = $event" (changed)="touch()" />
+        </fieldset>
       </section>
 
-      <section class="cs-sec">
+      <section class="cs-sec" id="cs-pane-signature" role="tabpanel" [hidden]="tab() !== 'signature'">
         <header>
           <span class="ico"><i class="bi bi-pen"></i></span>
           <div><h4>Signature</h4><p>Shown at the bottom right of the certificate.</p></div>
         </header>
+        <fieldset class="cs-fs" [disabled]="!canSign">
         <div class="form-grid">
           <div class="form-field">
             <label for="cs-signame">Signature name</label>
@@ -99,44 +108,53 @@
             <small class="hint">Optional. PNG or JPEG, 150 KB or smaller.</small>
           </div>
         </div>
+        </fieldset>
       </section>
 
-      <section class="cs-sec">
+      <section class="cs-sec" id="cs-pane-extras" role="tabpanel" [hidden]="tab() !== 'extras'">
         <header>
           <span class="ico"><i class="bi bi-toggles"></i></span>
           <div><h4>Show on the certificate</h4><p>Extras drawn on every certificate.</p></div>
         </header>
+        <fieldset class="cs-fs" [disabled]="!canExtras">
         <div class="cs-switches">
           <label class="cs-switch"><input type="checkbox" name="show_profile" [(ngModel)]="model.show_profile" /><span class="track"></span><span class="txt"><b>Student's photo</b><small>Their picture, or initials when there is none.</small></span></label>
+          @if (model.show_profile) {
+            <div class="cs-pos"><b>Photo position</b>
+              <app-cert-photo-position [value]="model.profile_position ?? 'center'" (valueChange)="model.profile_position = $any($event)" [shape]="model.profile_shape ?? 'round'" (shapeChange)="model.profile_shape = $any($event)" (changed)="touch()" />
+            </div>
+          }
           <label class="cs-switch"><input type="checkbox" name="show_qr" [(ngModel)]="model.show_qr" /><span class="track"></span><span class="txt"><b>Verification QR code</b><small>Scanning it opens the public verification page.</small></span></label>
         </div>
+        </fieldset>
       </section>
 
-      <section class="cs-sec">
+      <section class="cs-sec" id="cs-pane-numbering" role="tabpanel" [hidden]="tab() !== 'numbering'">
         <header>
           <span class="ico"><i class="bi bi-hash"></i></span>
           <div><h4>Numbering &amp; eligibility</h4><p>How certificates are numbered and who can receive one.</p></div>
         </header>
+        <div>
         <div class="form-grid three">
           <div class="form-field">
             <label for="cs-prefix">Number prefix</label>
-            <div class="input-wrap"><i class="bi bi-hash"></i><input id="cs-prefix" name="prefix" required maxlength="12" [(ngModel)]="model.prefix" /></div>
+            <div class="input-wrap"><i class="bi bi-hash"></i><input id="cs-prefix" name="prefix" [disabled]="!canPrefix" required maxlength="12" [(ngModel)]="model.prefix" /></div>
             <small class="hint">Looks like {{ (model.prefix || 'SHARP').toUpperCase() }}-2026-00001</small>
           </div>
           <div class="form-field">
             <label for="cs-att">Minimum attendance %</label>
-            <div class="input-wrap"><i class="bi bi-calendar-check"></i><input id="cs-att" type="number" name="min_attendance" min="0" max="100" [(ngModel)]="model.min_attendance" /></div>
+            <div class="input-wrap"><i class="bi bi-calendar-check"></i><input id="cs-att" [disabled]="!canEligibility" type="number" name="min_attendance" min="0" max="100" [(ngModel)]="model.min_attendance" /></div>
             <small class="hint">Below this needs an override.</small>
           </div>
           <div class="form-field">
             <label for="cs-score">Minimum score %</label>
-            <div class="input-wrap"><i class="bi bi-percent"></i><input id="cs-score" type="number" name="min_score" min="0" max="100" [(ngModel)]="model.min_score" /></div>
+            <div class="input-wrap"><i class="bi bi-percent"></i><input id="cs-score" [disabled]="!canEligibility" type="number" name="min_score" min="0" max="100" [(ngModel)]="model.min_score" /></div>
             <small class="hint">0 means no minimum.</small>
           </div>
         </div>
+        </div>
       </section>
-
-      @if (serverError(); as err) { <p class="error-text" role="alert">{{ err }}</p> }
+      </app-section-stage>
     </div>
 
     <aside class="cs-right">
@@ -144,7 +162,7 @@
       <app-certificate-view [cert]="preview()" />
       <p class="hint">A sample student and course are shown.</p>
       <div class="cs-actions">
-        <button *appCan="'a_certs.edit'" type="submit" class="save-btn" [disabled]="saving()"><i class="bi bi-floppy"></i> {{ saving() ? 'Saving…' : 'Save settings' }}</button>
+        @if (canSave) { <button type="submit" class="save-btn" [disabled]="saving()"><i class="bi bi-floppy"></i> {{ saving() ? 'Saving…' : 'Save settings' }}</button> }
       </div>
     </aside>
   </form>

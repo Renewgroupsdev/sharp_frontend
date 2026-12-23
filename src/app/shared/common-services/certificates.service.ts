@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CertSettings, Certificate, defaultCertSettings } from '../models/certificate.model';
+import { certificatePdf } from '../utils/certificate-pdf.util';
 import { certificateDocument } from '../utils/certificate-render.util';
 import { saveBlob } from '../utils/export.util';
 import { ActivityLogService } from './activity-log.service';
@@ -100,8 +101,13 @@ export class CertificatesService {
   }
 
   /** Saves the certificate as a stand-alone HTML file that opens offline. */
-  download(c: Certificate): void {
-    saveBlob(new Blob([certificateDocument(c)], { type: 'text/html;charset=utf-8' }), `${c.number ?? 'certificate'}.html`);
+  /** Saves the certificate as a PDF; if it cannot be drawn, opens the print dialog instead ("Save as PDF"). */
+  async download(c: Certificate): Promise<void> {
+    try {
+      saveBlob(await certificatePdf(c), `${c.number ?? 'certificate'}.pdf`);
+    } catch {
+      this.print(c);
+    }
   }
 
   /** Opens the browser's print dialog for the certificate; choose "Save as PDF" there. */

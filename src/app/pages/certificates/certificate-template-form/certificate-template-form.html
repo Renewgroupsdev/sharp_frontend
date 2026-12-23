@@ -13,8 +13,9 @@
   <form (ngSubmit)="save()" (input)="touch()" (change)="touch()" novalidate>
     <div class="modal-body-custom tf-body">
       <div class="tf-left">
-        <section class="tf-sec">
-          <h4>1 · Name</h4>
+        <app-section-stage [tabs]="tabs" [(active)]="tab" [inset]="true" label="Template sections">
+        <section class="tf-sec" [hidden]="tab() !== 'name'">
+          <h4>Name</h4>
           <div class="form-field">
             <label for="tf-name">Template name <span>*</span></label>
             <div class="input-wrap"><i class="bi bi-bookmark-star"></i><input id="tf-name" name="name" maxlength="80" placeholder="e.g. Merit – navy" [(ngModel)]="model.name" [class.is-invalid]="submitted() && !model.name.trim()" /></div>
@@ -26,8 +27,8 @@
           </div>
         </section>
 
-        <section class="tf-sec">
-          <h4>2 · Layout &amp; colour</h4>
+        <section class="tf-sec" [hidden]="tab() !== 'layout'">
+          <h4>Layout &amp; colour</h4>
           <div class="tf-layouts" role="radiogroup" aria-label="Layout">
             @for (l of layouts; track l) {
               <button type="button" role="radio" class="tf-layout" [class.on]="model.template === l" [attr.aria-checked]="model.template === l" (click)="pick('template', l)">
@@ -44,8 +45,8 @@
           </div>
         </section>
 
-        <section class="tf-sec">
-          <h4>3 · Wording</h4>
+        <section class="tf-sec" [hidden]="tab() !== 'wording'">
+          <h4>Wording</h4>
           <div class="form-grid">
             <div class="form-field">
               <label for="tf-type">Certificate type</label>
@@ -66,8 +67,8 @@
           </div>
         </section>
 
-        <section class="tf-sec">
-          <h4>4 · Signature &amp; extras</h4>
+        <section class="tf-sec" [hidden]="tab() !== 'signature'">
+          <h4>Signature</h4>
           <div class="form-grid">
             <div class="form-field">
               <label for="tf-sn">Signature name</label>
@@ -83,18 +84,30 @@
               <input id="tf-si" class="file-input" type="file" accept="image/png,image/jpeg" (change)="onSignature($event)" />
               <small class="hint">Optional. PNG or JPEG, 150 KB or smaller.</small>
             </div>
-            <div class="form-field full-width">
-              <label>Logos</label>
-              <app-cert-logos-editor [(showSharp)]="model.showLogo" [(sharpPosition)]="model.logoPosition" [(sharpImage)]="model.logoImage" [(logos)]="model.logos" (changed)="touch()" />
-            </div>
+          </div>
+        </section>
+
+        <section class="tf-sec" [hidden]="tab() !== 'logos'">
+          <h4>Logos</h4>
+          <app-cert-logos-editor [(showSharp)]="model.showLogo" [(sharpPosition)]="model.logoPosition" [(sharpImage)]="model.logoImage" [(logos)]="model.logos" (changed)="touch()" />
+        </section>
+
+        <section class="tf-sec" [hidden]="tab() !== 'extras'">
+          <h4>Photo &amp; QR</h4>
+          <div class="form-grid">
             <div class="form-field full-width checks">
               <label class="check-row"><input type="checkbox" name="showProfile" [(ngModel)]="model.showProfile" /> <span>Show the student's photo</span></label>
               <label class="check-row"><input type="checkbox" name="showQr" [(ngModel)]="model.showQr" /> <span>Show the verification QR code</span></label>
             </div>
+            @if (model.showProfile) {
+              <div class="form-field full-width">
+                <label>Photo position</label>
+                <app-cert-photo-position [(value)]="model.profilePosition" [(shape)]="model.profileShape" (changed)="touch()" />
+              </div>
+            }
           </div>
         </section>
-
-        @if (serverError(); as err) { <p class="error-text" role="alert">{{ err }}</p> }
+        </app-section-stage>
       </div>
 
       <aside class="tf-right">

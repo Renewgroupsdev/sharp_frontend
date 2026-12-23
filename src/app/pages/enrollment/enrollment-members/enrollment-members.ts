@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CanActionDirective } from '../../../shared/directives/can-action.directive';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { BatchEnrollmentsService } from '../../../shared/common-services/batch-enrollments.service';
@@ -10,7 +11,7 @@ import { downloadCsv } from '../../../shared/utils/csv-download.util';
 @Component({
   selector: 'app-enrollment-members',
   standalone: true,
-  imports: [CommonModule, MatDialogModule],
+  imports: [CommonModule, MatDialogModule, CanActionDirective],
   templateUrl: './enrollment-members.html',
   styleUrls: ['../../../shared/styles/erp-dialog.scss', './enrollment-members.scss'],
 })

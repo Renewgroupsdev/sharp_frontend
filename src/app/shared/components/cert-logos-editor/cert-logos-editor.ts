@@ -1,10 +1,10 @@
 import { Component, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CertLogo, LOGO_POSITIONS } from '../../models/certificate.model';
+import { certDefaultLogoUrl } from '../../utils/certificate-render.util';
 
 const MAX_LOGOS = 4;
 const MAX_BYTES = 150 * 1024;
-const DEFAULT_SHARP = '/assets/sharp-logo.svg';
 
 /**
  * The logos of a certificate: the SHARP logo (shown or hidden, replaceable by an upload, with its position) and up to four
@@ -17,9 +17,9 @@ const DEFAULT_SHARP = '/assets/sharp-logo.svg';
   template: `
     <div class="cl">
       <div class="cl-row" [class.off]="!showSharp()">
-        <img class="cl-img" [src]="sharpImage() || defaultSharp" alt="SHARP logo" />
+        <img class="cl-img" [src]="sharpImage() || systemLogo()" alt="Default logo" />
         <div class="cl-main">
-          <label class="cl-sw"><input type="checkbox" [ngModel]="showSharp()" (ngModelChange)="showSharp.set($event); changed.emit()" [ngModelOptions]="{ standalone: true }" /> <span>SHARP logo</span></label>
+          <label class="cl-sw"><input type="checkbox" [ngModel]="showSharp()" (ngModelChange)="showSharp.set($event); changed.emit()" [ngModelOptions]="{ standalone: true }" /> <span>System logo</span></label>
           <div class="cl-btns">
             <label class="cl-btn"><i class="bi bi-upload"></i> {{ sharpImage() ? 'Replace' : 'Upload your own' }}<input type="file" hidden accept="image/png,image/jpeg" (change)="onSharp($event)" /></label>
             @if (sharpImage()) { <button type="button" class="cl-btn" (click)="resetSharp()"><i class="bi bi-arrow-counterclockwise"></i> Use the default</button> }
@@ -56,7 +56,7 @@ const DEFAULT_SHARP = '/assets/sharp-logo.svg';
   styles: `
     .cl { display: flex; flex-direction: column; gap: 8px; }
     .cl-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid #E4E7EC; border-radius: 10px; background: #fff; &.off { opacity: .6; } }
-    .cl-img { width: 84px; height: 46px; object-fit: contain; border: 1px solid #EAECF0; border-radius: 6px; background: #F9FAFB; flex: 0 0 auto; }
+    .cl-img { width: 128px; height: 72px; object-fit: contain; border: 1px solid #EAECF0; border-radius: 6px; background: #F9FAFB; flex: 0 0 auto; }
     .cl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
     .cl-name { font-size: 13px; color: #344054; }
     .cl-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #344054; cursor: pointer; input { accent-color: #080536; } }
@@ -80,7 +80,8 @@ export class CertLogosEditor {
 
   protected readonly positions = LOGO_POSITIONS;
   protected readonly max = MAX_LOGOS;
-  protected readonly defaultSharp = DEFAULT_SHARP;
+  /** What a certificate shows when no logo is chosen for it: the system logo set under Settings, else the built-in one. */
+  protected readonly systemLogo = certDefaultLogoUrl;
   protected readonly error = signal('');
   protected label(p: string): string { return p === 'left' ? 'Top left' : p === 'right' ? 'Top right' : 'Top centre'; }
 

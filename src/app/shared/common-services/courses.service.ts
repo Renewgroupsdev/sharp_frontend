@@ -145,7 +145,7 @@ export class CoursesService extends LocalCollection<Course> {
   constructor() {
     super('courses', seedCourses, 'CRS', 3);
     // Pages that only read courses (pickers, learner views) still get live data once signed in.
-    if (this.auth.accessToken()) this.loadFromApi().catch(() => undefined);
+    if (this.auth.hasSession()) this.loadFromApi().catch(() => undefined);
   }
 
   /** Courses that are not in the trash. */

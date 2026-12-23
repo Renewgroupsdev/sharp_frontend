@@ -22,20 +22,28 @@
               <label>To Date<input type="date" [ngModel]="draftValues.dateTo || ''" (ngModelChange)="setDate('to', $event)"></label>
             </div>
           } @else if (filter.key === 'branch') {
-            <div class="filter-menu-title">Select Branch</div>
+            <div class="filter-menu-title">Select {{ filter.label }}</div>
+            @if ((filter.options?.length ?? 0) >= searchableFrom) {
+              <input type="search" class="menu-search" [placeholder]="'Search ' + filter.label.toLowerCase()" [(ngModel)]="menuSearch" aria-label="Search options">
+            }
             <div class="option-list">
-              @for (option of filter.options ?? []; track option) {
+              @for (option of visibleOptions(filter); track option) {
                 <label class="check-option">
                   <input type="checkbox" [checked]="isMultiSelected(option)" (change)="toggleBranch(option)">
                   <span>{{ option }}</span>
                 </label>
+              } @empty {
+                <span class="menu-empty">No match</span>
               }
             </div>
           } @else {
             <div class="filter-menu-title">Select {{ filter.label }}</div>
+            @if ((filter.options?.length ?? 0) >= searchableFrom) {
+              <input type="search" class="menu-search" [placeholder]="'Search ' + filter.label.toLowerCase()" [(ngModel)]="menuSearch" aria-label="Search options">
+            }
             <div class="option-list">
               <button type="button" class="option-btn" [class.selected]="getSelectedText(filter) === 'All ' + filter.label" (click)="selectSingle(filter.key, '')">All {{ filter.label }}</button>
-              @for (option of filter.options ?? []; track option) {
+              @for (option of visibleOptions(filter); track option) {
                 <button type="button" class="option-btn" [class.selected]="getSelectedText(filter) === option" (click)="selectSingle(filter.key, option)">{{ option }}</button>
               }
             </div>
@@ -57,7 +65,7 @@
 
   <div class="filter-spacer"></div>
 
-  @if (showExport) {
+  @if (canExport) {
     <div class="export-wrapper">
       <button type="button" class="export-btn" [class.active]="isExportMenuOpen" (click)="toggleExportMenu()">
         Export <i class="bi bi-box-arrow-down"></i>

@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
+import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { NotificationRulesService } from '../../shared/common-services/notification-rules.service';
 import { ToastService } from '../../shared/common-services/toast.service';
@@ -27,6 +28,7 @@ import { SendMessage } from './send-message/send-message';
 export class Notifications extends LocalListBase implements OnInit {
   private readonly store = inject(NotificationRulesService);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly noun = 'rules';
   protected override filterFields = { status: 'on', source: 'audience', branch: ['event'] };
@@ -72,9 +74,9 @@ export class Notifications extends LocalListBase implements OnInit {
       tpl: `${r.title} — ${r.body}`,
       on: r.enabled ? 'Enabled' : 'Disabled',
       actions: [
-        { key: 'toggle', icon: r.enabled ? 'bi-toggle-on' : 'bi-toggle-off', label: r.enabled ? 'Disable rule' : 'Enable rule', permission: 'a_notif.edit' },
-        { key: 'edit', icon: 'bi-pencil-square', label: 'Edit wording', variant: 'primary', permission: 'a_notif.edit' },
-        ...(this.customised(r) ? [{ key: 'reset', icon: 'bi-arrow-counterclockwise', label: 'Reset to default wording', permission: 'a_notif.edit' }] : []),
+        { key: 'toggle', icon: r.enabled ? 'bi-toggle-on' : 'bi-toggle-off', label: r.enabled ? 'Disable rule' : 'Enable rule', permission: 'a_notif_rules.toggle' },
+        { key: 'edit', icon: 'bi-pencil-square', label: 'Edit wording', variant: 'primary', permission: 'a_notif_rules.edit' },
+        ...(this.customised(r) ? [{ key: 'reset', icon: 'bi-arrow-counterclockwise', label: 'Reset to default wording', permission: 'a_notif_rules.reset' }] : []),
       ],
     }));
   }

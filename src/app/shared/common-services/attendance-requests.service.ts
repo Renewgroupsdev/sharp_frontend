@@ -51,7 +51,7 @@ export class AttendanceRequestsService extends LocalCollection<AttendanceRequest
 
   constructor() {
     super('attendance-reports', () => [], 'REQ', 4);
-    if (this.auth.accessToken()) this.loadFromApi().catch(() => undefined);
+    if (this.auth.hasSession()) this.loadFromApi().catch(() => undefined);
   }
 
   /** Loads the reports the signed-in role may see. Concurrent calls share one request. */
@@ -70,7 +70,7 @@ export class AttendanceRequestsService extends LocalCollection<AttendanceRequest
 
   /** Refreshes the list every `ms` while a screen needs to show new reports; returns the function that stops it. */
   poll(ms = 30_000): () => void {
-    const timer = setInterval(() => { if (this.auth.accessToken()) this.loadFromApi().catch(() => undefined); }, ms);
+    const timer = setInterval(() => { if (this.auth.hasSession()) this.loadFromApi().catch(() => undefined); }, ms);
     return () => clearInterval(timer);
   }
 

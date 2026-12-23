@@ -27,6 +27,12 @@ export class BatchesService extends LocalCollection<BatchRecord> {
 
   names(): string[] { return this.items().map(b => b.n); }
 
+  /** API id of the batch with this name; undefined for "All batches" or an unknown name. */
+  idOf(name: string): number | undefined {
+    const id = Number(this.items().find(b => b.n === name)?.id);
+    return Number.isFinite(id) && id > 0 ? id : undefined;
+  }
+
   /** Students currently assigned to the batch. */
   studentCount(b: BatchRecord): number { return this.users.students().filter(u => u.b === b.n).length; }
 

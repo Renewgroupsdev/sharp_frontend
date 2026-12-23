@@ -1,3 +1,4 @@
+import { AuthService } from '../../../core/auth/auth.service';
 import { UserDetailService } from '../../../shared/common-services/user-detail.service';
 import { UsersService } from '../../../shared/common-services/users.service';
 import { Component, Input, computed, inject } from '@angular/core';
@@ -19,6 +20,8 @@ import { RibbonItem, ExportFormat, TableColumn, TableRow } from '../../../shared
 })
 export class QuizReport extends LocalListBase {
   private readonly users = inject(UsersService);
+  private readonly auth = inject(AuthService);
+  protected readonly canExport = this.auth.hasActionAccess('a_assess_report.export');
   private readonly store = inject(AssessmentsService);
 
   /** Quiz results or assessment results; the two are reported separately. */

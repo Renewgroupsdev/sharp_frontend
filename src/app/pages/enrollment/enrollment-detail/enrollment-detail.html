@@ -13,8 +13,8 @@
         </p>
       </div>
       <div class="header-actions ed-actions">
-        <button type="button" class="cancel-btn" (click)="exportCsv()"><i class="bi bi-download"></i> Export CSV</button>
-        @if (canEdit) {
+        @if (canExport) { <button type="button" class="cancel-btn" (click)="exportCsv()"><i class="bi bi-download"></i> Export CSV</button> }
+        @if (canGenerate) {
           <button type="button" class="add-lead-btn" [disabled]="busy() || !awaitingCertificate()" (click)="generate()" [title]="awaitingCertificate() ? '' : 'Every finished student already has a certificate'">
             <i class="bi bi-award"></i> Generate certificates ({{ awaitingCertificate() }})
           </button>
@@ -53,7 +53,7 @@
                   @if (s.certificate; as c) {
                     <span class="cert" [ngClass]="'c-' + c.status.toLowerCase()">{{ c.status }}</span>
                     @if (c.number) { <small>{{ c.number }}</small> }
-                    @if (canEdit && c.status !== 'Issued') {
+                    @if (canDecide && c.status !== 'Issued') {
                       <span class="cert-actions">
                         <button type="button" [disabled]="busy()" (click)="decide(s, true)">Issue</button>
                         @if (c.status === 'Pending') { <button type="button" class="no" [disabled]="busy()" (click)="decide(s, false)">Reject</button> }

@@ -1,5 +1,8 @@
 import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
+import { SectionStage, SectionTab } from '../../../shared/components/section-stage/section-stage';
 import { CertLogosEditor } from '../../../shared/components/cert-logos-editor/cert-logos-editor';
+import { CertPhotoPosition } from '../../../shared/components/cert-photo-position/cert-photo-position';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { CertificatesService } from '../../../shared/common-services/certificates.service';
@@ -9,7 +12,7 @@ import { ToastService } from '../../../shared/common-services/toast.service';
 import { CertificateView } from '../../../shared/components/certificate-view/certificate-view';
 import { CanActionDirective } from '../../../shared/directives/can-action.directive';
 import { CertificatesApi } from '../../../shared/common-services/certificates-api.service';
-import { CERT_ACCENTS, CERT_TEMPLATES, CERT_TYPES, CertSettings, CertTemplate, defaultCertSettings } from '../../../shared/models/certificate.model';
+import { CERT_ACCENTS, CERT_TEMPLATES, CERT_TYPES, CertSettings, CertTemplate, defaultCertSettings, withDesignDefaults } from '../../../shared/models/certificate.model';
 import { CertificateArt } from '../../../shared/utils/certificate-render.util';
 
 const MAX_SIGNATURE_BYTES = 150 * 1024;
@@ -18,7 +21,7 @@ const MAX_SIGNATURE_BYTES = 150 * 1024;
 @Component({
   selector: 'app-certificate-settings',
   standalone: true,
-  imports: [FormsModule, CertificateView, CanActionDirective, CertLogosEditor],
+  imports: [FormsModule, CertificateView, CanActionDirective, CertLogosEditor, CertPhotoPosition, SectionStage],
   templateUrl: './certificate-settings.html',
   styleUrls: ['../../../shared/styles/erp-dialog.scss', '../../../shared/styles/erp-page.scss', './certificate-settings.scss'],
 })
@@ -28,6 +31,17 @@ export class CertificateSettings implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly api = inject(CertificatesApi);
   private readonly users = inject(UsersService);
+  protected readonly auth = inject(AuthService);
+
+  /** A section is shown when its part is held; its controls are locked unless the role holds the change action. */
+  protected get canDesign(): boolean { return this.auth.hasActionAccess('a_certs_design.edit'); }
+  protected get canWording(): boolean { return this.auth.hasActionAccess('a_certs_wording.edit'); }
+  protected get canLogos(): boolean { return this.auth.hasActionAccess('a_certs_logos.edit'); }
+  protected get canSign(): boolean { return this.auth.hasActionAccess('a_certs_sign.edit'); }
+  protected get canExtras(): boolean { return this.auth.hasActionAccess('a_certs_extras.edit'); }
+  protected get canPrefix(): boolean { return this.auth.hasActionAccess('a_certs_numbering.prefix'); }
+  protected get canEligibility(): boolean { return this.auth.hasActionAccess('a_certs_numbering.eligibility'); }
+  protected get canSave(): boolean { return this.canDesign || this.canWording || this.canLogos || this.canSign || this.canExtras || this.canPrefix || this.canEligibility; }
 
   /** Asks the page to switch to the Templates tab. */
   readonly openTemplates = output<void>();
@@ -35,10 +49,19 @@ export class CertificateSettings implements OnInit {
   protected readonly accents = CERT_ACCENTS;
   protected readonly layouts = CERT_TEMPLATES;
   protected readonly types = CERT_TYPES;
+  /** The sections shown on the ribbon, in order. */
+  protected readonly tabs: readonly SectionTab[] = [
+    { key: 'design', label: 'Design', icon: 'bi-palette2', part: 'a_certs_design' },
+    { key: 'wording', label: 'Wording', icon: 'bi-fonts', part: 'a_certs_wording' },
+    { key: 'logos', label: 'Logos', icon: 'bi-images', part: 'a_certs_logos' },
+    { key: 'signature', label: 'Signature', icon: 'bi-pen', part: 'a_certs_sign' },
+    { key: 'extras', label: 'Photo & QR', icon: 'bi-person-badge', part: 'a_certs_extras' },
+    { key: 'numbering', label: 'Numbering', icon: 'bi-hash', part: 'a_certs_numbering' },
+  ].filter(t => this.auth.hasPart(t.part)).map(({ part: _p, ...t }) => t);
+  protected readonly tab = signal(this.tabs[0]?.key ?? 'design');
   protected readonly saving = signal(false);
   protected readonly removeSignature = signal(false);
   protected readonly loading = signal(true);
-  protected readonly serverError = signal<string | null>(null);
 
   protected model: CertSettings = defaultCertSettings();
 
@@ -56,6 +79,7 @@ export class CertificateSettings implements OnInit {
       score: 86,
       number: `${(this.model.prefix || 'SHARP').toUpperCase()}-${new Date().getFullYear()}-00001`,
       issued_at: new Date().toISOString(),
+      live: true,
       design: { ...this.model, signature_image: this.removeSignature() ? null : this.model.signature_image },
     };
   }
@@ -67,7 +91,7 @@ export class CertificateSettings implements OnInit {
       this.model = { ...this.store.settings() };
       this.touch();
     } catch (e) {
-      this.serverError.set(apiErrorMessage(e));
+      this.toast.error('Could not load settings', apiErrorMessage(e));
     } finally {
       this.loading.set(false);
     }
@@ -82,12 +106,8 @@ export class CertificateSettings implements OnInit {
   protected applyTemplate(id: number): void {
     const t = this.saved().find(x => x.id === id);
     if (!t) return;
-    const d = t.design;
-    this.model = {
-      ...this.model, template: d.template, type: d.type, title: d.title, body: d.body, accent: d.accent ?? null,
-      show_profile: d.show_profile, show_qr: d.show_qr, show_logo: d.show_logo !== false, logo_position: d.logo_position ?? 'center', logo_image: d.logo_image ?? null, logos: [...(d.logos ?? [])], signature_name: d.signature_name, signature_role: d.signature_role,
-      signature_image: d.signature_image,
-    };
+    const d = withDesignDefaults(t.design);
+    this.model = { ...this.model, ...d };
     this.removeSignature.set(!d.signature_image);
     this.touch();
     this.toast.success('Template copied', 'Review it, then press Save settings.');
@@ -127,8 +147,9 @@ export class CertificateSettings implements OnInit {
   }
 
   protected async save(): Promise<void> {
-    this.serverError.set(null);
     if (this.saving()) return;
+    if (!this.model.title?.trim()) return void this.toast.error('Title is required', 'Add a title on the Wording tab.');
+    if (!this.model.prefix?.trim()) return void this.toast.error('Number prefix is required', 'Add a prefix on the Numbering tab.');
     this.saving.set(true);
     try {
       await this.store.saveSettings({ ...this.model, prefix: this.model.prefix.trim().toUpperCase() }, this.removeSignature());
@@ -137,7 +158,7 @@ export class CertificateSettings implements OnInit {
       this.touch();
       this.toast.success('Certificate settings saved');
     } catch (e) {
-      this.serverError.set(apiErrorMessage(e));
+      this.toast.error('Could not save settings', apiErrorMessage(e));
     } finally {
       this.saving.set(false);
     }

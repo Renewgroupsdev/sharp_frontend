@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { CertificatesService } from '../../common-services/certificates.service';
+import { UsersService } from '../../common-services/users.service';
 import { Certificate } from '../../models/certificate.model';
 import { verifyUrl } from '../../utils/certificate-render.util';
 import { CertificateView } from '../certificate-view/certificate-view';
@@ -18,7 +19,12 @@ export class CertificatePreview {
   private readonly store = inject(CertificatesService);
   protected readonly cert = inject<Certificate>(MAT_DIALOG_DATA);
 
-  protected readonly issued = this.cert.status === 'Issued';
+  private readonly users = inject(UsersService);
+
+  /** The certificate record carries no photo, so use the student's profile picture. */
+  protected readonly art = { ...this.cert, photo: this.cert.photo || this.users.photoOf(this.cert.student_id) || null };
+
+  protected readonly issued =this.cert.status === 'Issued';
   protected readonly link = this.cert.number ? verifyUrl(this.cert.number) : '';
 
   /** The cancellation reason: for "Other" the written note, otherwise the chosen reason plus any note. */

@@ -82,7 +82,7 @@ export class UserForm {
   constructor() {
     this.batches.loadBatches()
     .then(() => {
-      console.log('Loaded batches:', this.batchNames());
+      // console.log('Loaded batches:', this.batchNames());
 
       // Default batch for a new user
       if (!this.isEdit && this.model.batchId == null) {
@@ -204,7 +204,7 @@ export class UserForm {
   async save(form: NgForm): Promise<void> {
     this.submitted.set(true);
     this.serverError.set(null);
-    console.log('Saving user', this.model, this.extras);
+    // console.log('Saving user', this.model, this.extras);
     if (form.invalid) return;
     const problem = this.users.validate(this.model, this.existing?.id);
     if (problem) return void this.serverError.set(problem);

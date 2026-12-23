@@ -4,15 +4,17 @@ import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 
-/** Adds the bearer token to sharp-api calls; a 401 on one of them means the session is gone, so sign out. */
+/**
+ * Sends the HttpOnly sign-in cookie with every sharp-api call (the token itself is never readable by scripts).
+ * A 401 on one of them means the session is gone, so sign out.
+ */
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(environment.apiBaseUrl)) return next(req);
   const auth = inject(AuthService);
-  const token = auth.accessToken();
-  const authed = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }) : req;
+  const authed = req.clone({ withCredentials: true, setHeaders: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' } });
   return next(authed).pipe(
     catchError((e: unknown) => {
-      if (e instanceof HttpErrorResponse && e.status === 401 && token) auth.logout();
+      if (e instanceof HttpErrorResponse && e.status === 401 && auth.hasSession()) auth.logout();
       return throwError(() => e);
     }),
   );

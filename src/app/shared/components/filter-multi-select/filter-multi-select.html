@@ -1,0 +1,26 @@
+<button type="button" class="ms-btn" [class.on]="selected().length" [attr.aria-expanded]="open()" aria-haspopup="listbox" (click)="toggleOpen()">
+  <i class="bi" [class]="icon()"></i>
+  <span class="ms-lbl">{{ label() }}</span>
+  <b class="ms-val">{{ summary() }}</b>
+  <i class="bi bi-chevron-down ms-car"></i>
+</button>
+
+@if (open()) {
+  <div class="ms-menu" role="listbox" aria-multiselectable="true" [attr.aria-label]="label()">
+    <input type="search" class="ms-search" [placeholder]="'Search ' + label().toLowerCase()" [value]="query()" (input)="query.set($any($event.target).value)" aria-label="Search options" />
+    <div class="ms-bar">
+      <label class="ms-all"><input type="checkbox" [checked]="allShownPicked()" [disabled]="!shown().length" (change)="selectAll()" /> Select all <small>({{ shown().length }})</small></label>
+      <button type="button" class="ms-clear" [disabled]="!selected().length" (click)="clear()">Clear</button>
+    </div>
+    <div class="ms-list">
+      @for (o of shown(); track o.value) {
+        <label class="ms-opt" [class.picked]="picked().has(o.value)" role="option" [attr.aria-selected]="picked().has(o.value)">
+          <input type="checkbox" [checked]="picked().has(o.value)" (change)="toggle(o.value)" />
+          <span>{{ o.label }}@if (o.sub) { <small>{{ o.sub }}</small> }</span>
+        </label>
+      } @empty {
+        <span class="ms-empty">No match</span>
+      }
+    </div>
+  </div>
+}

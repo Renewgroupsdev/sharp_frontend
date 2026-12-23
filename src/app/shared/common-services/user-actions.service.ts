@@ -54,9 +54,10 @@ export class UserActionsService {
     return true;
   }
 
-  changeBatch(id: string, batch: string): void {
-    this.users.changeBatch(id, batch);
+  async changeBatch(id: string, batch: string): Promise<boolean> {
+    try { await this.users.changeBatch(id, batch); } catch (e) { return this.fail('Could not change batch', (e as Error).message); }
     this.toast.success('Batch updated', batch);
+    return true;
   }
 
   private isSelf(id: string, verb: string): boolean {

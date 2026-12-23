@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { ActivityLogService } from './activity-log.service';
 import { CommunityApi, GroupWithMembers } from './community-api.service';
 import { CommunityGroup, CommunityGroupBody, CommunityMember, CommunityOverview } from '../models/community.model';
@@ -14,6 +15,7 @@ const MODULE_NAME = 'SHARP Community';
 export class CommunityService {
   private readonly api = inject(CommunityApi);
   private readonly log = inject(ActivityLogService);
+  private readonly auth = inject(AuthService);
 
   readonly groups = signal<CommunityGroup[]>([]);
   readonly dms = signal<CommunityGroup[]>([]);
@@ -33,7 +35,11 @@ export class CommunityService {
   }
 
   async loadDms(): Promise<void> { this.dms.set(await this.api.dms()); }
-  async loadOverview(): Promise<void> { this.overview.set(await this.api.overview()); }
+  /** The programme-wide overview is only for roles holding "Community overview" on Roles & Permissions; everyone else skips the call. */
+  async loadOverview(): Promise<void> {
+    if (!this.auth.hasAction('a_comms_moderation.overview')) return;
+    this.overview.set(await this.api.overview());
+  }
 
   /** Groups, personal chats and the overview, in one go (staff). */
   async refreshAll(): Promise<void> {

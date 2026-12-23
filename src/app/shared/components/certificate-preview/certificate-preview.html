@@ -15,7 +15,7 @@
       <p class="cancelled"><b>Cancelled</b>{{ cert.cancelled_at ? ' on ' + day(cert.cancelled_at) : '' }}.
         @if (cert.cancel_reason) { Reason: {{ reason }}. } This certificate no longer verifies as valid.</p>
     } @else if (!issued) { <p class="draft">Preview only: the number and date are assigned when the certificate is issued.</p> }
-    <app-certificate-view [cert]="cert" />
+    <app-certificate-view [cert]="art" />
     @if (issued && link) { <p class="verify">Anyone can check this certificate at <a [href]="link" target="_blank" rel="noopener">{{ link }}</a></p> }
   </div>
 

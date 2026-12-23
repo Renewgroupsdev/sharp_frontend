@@ -17,7 +17,7 @@ const REASONS = ['Medical', 'Off-site industry visit', 'Late arrival, verified',
   styleUrls: ['../mentor.scss'],
 })
 export class ManualAttendance implements OnInit {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly attendance = inject(AttendanceService);
   private readonly requestStore = inject(AttendanceRequestsService);
   private readonly toast = inject(ToastService);

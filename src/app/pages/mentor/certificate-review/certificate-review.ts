@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { apiErrorMessage } from '../../../core/http/api.interceptor';
 import { CertificateActionsService } from '../../../shared/common-services/certificate-actions.service';
 import { CertificatesService } from '../../../shared/common-services/certificates.service';
+import { CanActionDirective } from '../../../shared/directives/can-action.directive';
 import { Certificate } from '../../../shared/models/certificate.model';
 import { initials } from '../../../shared/utils/format.util';
 
@@ -12,6 +13,7 @@ import { initials } from '../../../shared/utils/format.util';
 @Component({
   selector: 'app-certificate-review',
   standalone: true,
+  imports: [CanActionDirective],
   templateUrl: './certificate-review.html',
   styleUrls: ['../mentor.scss'],
 })

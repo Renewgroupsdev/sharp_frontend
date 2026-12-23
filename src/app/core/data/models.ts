@@ -99,4 +99,5 @@ export const ADMIN_MODULES: { key: string; label: string; icon: string; route: s
   { key: 'a_roles', label: 'Roles & Permissions', icon: 'bi-shield-lock', route: 'roles-permissions' },
   { key: 'a_logs', label: 'Logs Management', icon: 'bi-list-check', route: 'logs' },
   { key: 'a_reports', label: 'Reports', icon: 'bi-bar-chart', route: 'reports' },
+  { key: 'a_settings', label: 'Settings', icon: 'bi-gear', route: 'settings' },
 ];

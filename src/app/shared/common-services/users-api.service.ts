@@ -73,6 +73,11 @@ export class UsersApi {
     return firstValueFrom(this.http.delete<ApiOk<{ message: string }>>(this.userUrl(id)));
   }
 
+  /** Moves a student / mentor / trainer to another batch; `null` clears it. */
+  changeBatch(id: string, batchId: number | null) {
+    return firstValueFrom(this.http.put<ApiOk<{ user: ApiUserResource }>>(this.userUrl(id, '/batch'), { batch_id: batchId }));
+  }
+
   suspend(id: string) {
     return firstValueFrom(this.http.post<ApiOk<{ message: string }>>(this.userUrl(id, '/suspend'), {}));
   }

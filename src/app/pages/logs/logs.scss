@@ -8,3 +8,7 @@
   .empty { text-align: center; color: var(--text-muted); padding: 24px; }
 }
 .pill { display: inline-block; padding: 2px 10px; border-radius: 99px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; font-size: 11px; }
+
+.chg { margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.5; }
+.chg s { color: #b4531b; }
+.chg b { color: #0a5b39; font-weight: 600; }

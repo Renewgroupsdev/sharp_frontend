@@ -36,6 +36,13 @@
             ],
             "styles": [
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "jszip",
+              "lodash",
+              "sweetalert2",
+              "qrcode",
+              "pusher-js"
             ]
           },
           "configurations": {
@@ -58,6 +65,7 @@
                   "maximumError": "60kB"
                 }
               ],
+              "baseHref": "/sharp/frontend/",
               "outputHashing": "all"
             },
             "development": {
@@ -70,6 +78,7 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "proxy.conf.json" },
           "configurations": {
             "production": {
               "buildTarget": "sharp-web:build:production"

@@ -16,6 +16,8 @@ export interface GalleryItem {
   /** A signed link that <img> and <video> open directly. */
   url: string;
   uploaded_by: string | null;
+  /** True for the person's own uploads, and for everything when they are Admin or Super Admin. */
+  can_manage: boolean;
   created_at: string;
 }
 

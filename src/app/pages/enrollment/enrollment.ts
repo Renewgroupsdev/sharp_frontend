@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { ActivityLogService } from '../../shared/common-services/activity-log.service';
 import { BatchEnrollmentsService } from '../../shared/common-services/batch-enrollments.service';
@@ -44,6 +45,13 @@ export class Enrollment extends LocalListBase implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly log = inject(ActivityLogService);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
+
+  /** Each view is a part of the page: list and cards share the list part. */
+  private static readonly VIEW_PART: Record<ViewMode, string> = { list: 'a_enroll_list', cards: 'a_enroll_list', calendar: 'a_enroll_calendar', history: 'a_enroll_history' };
+  readonly visibleViews = computed(() => { this.auth.role(); return VIEWS.filter(v => this.auth.hasPart(Enrollment.VIEW_PART[v.key])); });
+  get canMembers(): boolean { return this.auth.hasPart('a_enroll_members'); }
+  get canDetail(): boolean { return this.auth.hasPart('a_enroll_detail'); }
 
   protected readonly noun = 'enrollments';
   /** Filter card slots reused: status = enrollment status, source = course, branch = batch. */
@@ -65,7 +73,7 @@ export class Enrollment extends LocalListBase implements OnInit {
   override sortActive = 'duration';
 
   readonly views = VIEWS;
-  readonly view = signal<ViewMode>(this.savedView());
+  readonly view = signal<ViewMode>('list');
   readonly shown = signal(PAGE_OF_CARDS);
   readonly selected = signal<string[]>([]);
   readonly history = signal<EnrollmentEvent[]>([]);
@@ -85,6 +93,8 @@ export class Enrollment extends LocalListBase implements OnInit {
   });
 
   ngOnInit(): void {
+    const saved = this.savedView();
+    this.view.set(this.visibleViews().some(v => v.key === saved) ? saved : (this.visibleViews()[0]?.key ?? 'list'));
     this.store.loadFromApi()
       .then(() => { this.filters = this.buildFilters(); })
       .catch(e => this.toast.error('Could not load enrollments', apiErrorMessage(e)));
@@ -121,10 +131,10 @@ export class Enrollment extends LocalListBase implements OnInit {
 
   private actionsOf(): QuickAction[] {
     return [
-      { key: 'open', icon: 'bi-box-arrow-up-right', label: 'View details', permission: 'a_enroll.view' },
-      { key: 'students', icon: 'bi-mortarboard-fill', label: 'View students', permission: 'a_enroll.view' },
-      { key: 'mentors', icon: 'bi-person-workspace', label: 'View mentors', permission: 'a_enroll.view' },
-      { key: 'remove', icon: 'bi-trash3-fill', label: 'Remove enrollment', variant: 'danger', permission: 'a_enroll.delete' },
+      { key: 'open', icon: 'bi-box-arrow-up-right', label: 'View details', permission: 'a_enroll_detail.view' },
+      { key: 'students', icon: 'bi-mortarboard-fill', label: 'View students', permission: 'a_enroll_members.view' },
+      { key: 'mentors', icon: 'bi-person-workspace', label: 'View mentors', permission: 'a_enroll_members.view' },
+      { key: 'remove', icon: 'bi-trash3-fill', label: 'Remove enrollment', variant: 'danger', permission: 'a_enroll_list.remove' },
     ];
   }
 
@@ -206,10 +216,12 @@ export class Enrollment extends LocalListBase implements OnInit {
   }
 
   openMembers(id: string, kind: MemberKind): void {
+    if (!this.canMembers) return;
     this.openDialog(EnrollmentMembers, { id, kind }, '820px');
   }
 
   openDetail(id: string): void {
+    if (!this.canDetail) return;
     void this.router.navigate(['/app/enrollment', id]);
   }
 

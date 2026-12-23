@@ -21,6 +21,8 @@ export interface CertificateDesignEdit {
   signature_image: string | null;
   accent?: string | null;
   show_profile: boolean;
+  profile_position?: string;
+  profile_shape?: string;
   show_qr: boolean;
   show_logo?: boolean;
   logo_position?: string;

@@ -40,7 +40,7 @@ export class AttendanceService {
 
   constructor() {
     // Staff and mentors may list attendance; a student's session would only get a 403.
-    if (this.auth.accessToken() && this.auth.shell() !== 'student') this.load().catch(() => undefined);
+    if (this.auth.hasSession() && this.auth.shell() !== 'student') this.load().catch(() => undefined);
   }
 
   /** Reloads the cache (the server's default window: the last 90 days). Concurrent calls share one request. */

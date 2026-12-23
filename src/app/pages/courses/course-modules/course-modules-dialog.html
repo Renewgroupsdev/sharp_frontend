@@ -10,7 +10,7 @@
     <button type="button" class="modal-close-btn" aria-label="Close" (click)="close()"><i class="bi bi-x-lg"></i></button>
   </div>
   <div class="modal-body-custom">
-    <app-course-modules [courseId]="courseId" [readonly]="!canEdit"></app-course-modules>
+    <app-course-modules [courseId]="courseId"></app-course-modules>
   </div>
   <div class="modal-footer-custom">
     <button type="button" class="cancel-btn" (click)="close()">Done</button>

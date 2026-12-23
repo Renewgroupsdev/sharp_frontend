@@ -10,6 +10,7 @@
   </div>
 
   <div class="m-two">
+    @if (auth.hasPart('a_attend_manual')) {
     <div class="m-card">
       <h3>Today · {{ todayLabel }}</h3>
       <div class="m-inline" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -33,7 +34,7 @@
                 </td>
                 <td>{{ r.rec ? (r.rec.mode === 'Manual' ? 'Manual · ' + (r.rec.remarks || r.rec.method) : r.rec.method) : 'No location entry' }}</td>
                 <td>
-                  @if (r.rec?.status !== 'Present') {
+                  @if (r.rec?.status !== 'Present' && auth.hasActionAccess('a_attend_manual.mark')) {
                     <button class="m-btn" type="button" (click)="picking.set(r.m)"><i class="bi bi-check2"></i> Mark present</button>
                   }
                 </td>
@@ -45,17 +46,21 @@
         </table>
       </div>
     </div>
+    }
 
+    @if (auth.hasPart('a_attend_reports')) {
     <div class="m-card">
       <h3>Attendance requests <span class="pill w">{{ pending().length }} pending</span></h3>
       @for (q of pending(); track q.id) {
         <div style="border-top:1px solid var(--table-border);padding:10px 0">
           <b>{{ q.name }}</b>
           <div class="m-sub">{{ q.date }} · reported <b>{{ q.requested }}</b>@if (q.reason) { · “{{ q.reason }}” }</div>
+          @if (auth.hasActionAccess('a_attend_reports.mark')) {
           <div class="m-inline" style="margin-top:8px">
             <button class="m-btn" type="button" (click)="resolve(q.id, 'Present')"><i class="bi bi-check2"></i> Mark present</button>
             <button class="m-btn red" type="button" (click)="resolve(q.id, 'Absent')"><i class="bi bi-x"></i> Mark absent</button>
           </div>
+          }
         </div>
       } @empty {
         <div class="m-empty">No pending requests from your students.</div>
@@ -70,6 +75,7 @@
         }
       }
     </div>
+    }
   </div>
 </div>
 
